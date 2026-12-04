@@ -291,65 +291,85 @@
     if (ScrollTrigger) revealOnScroll(unique($$(".feature-list > li")));
   }
 
-  // Landing product tabs as a scroll slider (wide screens only): the section pins in the
-  // middle of the screen, each tab's line fills as you scroll, and a full line moves on to
-  // the next slide. Picking a tab scrolls to its slide, so tabs and scroll always agree.
-  // Phones and short windows keep the plain click-to-switch tabs.
+  // Landing product tabs as a scroll slider, on every screen size: the section pins under
+  // the header, each tab's line fills as you scroll through its slide, and a full line moves
+  // on to the next slide. Picking a tab scrolls to its slide, so tabs and scroll always agree.
   function productSlider() {
     const section = document.querySelector(".product");
     const tabList = section && section.querySelector(".tabs");
+    const appWindow = section && section.querySelector(".app-window");
     const tabs = tabList ? $$(".tab", tabList) : [];
-    if (tabs.length < 2) return;
+    if (tabs.length < 2 || !appWindow) return;
     const header = document.querySelector(".site-header");
+    const headerHeight = () => (header ? header.offsetHeight : 0);
+    const room = () => window.innerHeight - headerHeight();
 
-    gsap.matchMedia().add("(min-width: 901px)", () => {
-      const headerHeight = () => (header ? header.offsetHeight : 0);
-      const appWindow = section.querySelector(".app-window");
-      // What has to stay on screen: the tabs down to the bottom of the app window
-      // (offsets, not screen positions, so the entrance's transform doesn't skew them)
-      const visibleHeight = () => appWindow.offsetTop + appWindow.offsetHeight - tabList.offsetTop;
-      const room = () => window.innerHeight - headerHeight();
-      if (!appWindow || visibleHeight() > room()) return undefined; // can't fit while pinned
+    // Sizes are in vw, so on wide or short screens the window can be taller than the space
+    // under the header. Rather than turning the slider off there, shrink the window (CSS zoom)
+    // until the tabs and the whole window fit. `needed` is the height they take once fitted.
+    // Distance from the top of the section, adding up offsets through any positioned wrappers
+    // (offsets, not screen positions, so the entrance's transforms don't skew them)
+    const topIn = (node) => {
+      let top = 0;
+      for (let el = node; el && el !== section; el = el.offsetParent) top += el.offsetTop;
+      return top;
+    };
+    let needed = 0;
+    function fit() {
+      appWindow.style.zoom = "";
+      const above = topIn(appWindow) - topIn(tabList); // the tabs and the gap under them
+      const height = appWindow.offsetHeight;
+      const space = room() - vw(2) - above; // keep a little air below the window
+      const scale = Math.min(1, Math.max(0.5, space / height));
+      if (scale < 1) appWindow.style.zoom = scale.toFixed(3);
+      needed = above + height * scale;
+    }
 
-      const selectedIndex = () => tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
-      let current = Math.max(selectedIndex(), 0);
-      tabList.classList.add("is-scrubbed");
+    // Phones: the tab row scrolls sideways, so keep the current tab in view
+    function showTab(tab) {
+      if (tabList.scrollWidth <= tabList.clientWidth) return;
+      const left = tab.offsetLeft - tabList.offsetLeft - (tabList.clientWidth - tab.offsetWidth) / 2;
+      tabList.scrollTo({ left, behavior: reduced() ? "auto" : "smooth" });
+    }
 
-      const trigger = ScrollTrigger.create({
-        trigger: section,
-        pin: true,
-        refreshPriority: 1, // measure the pin first, so triggers further down account for its space
-        invalidateOnRefresh: true,
-        // Centre the tabs and window in the space under the sticky header
-        start: () => "top " + (headerHeight() + Math.max(0, (room() - visibleHeight()) / 2) - tabList.offsetTop) + "px",
-        end: () => "+=" + window.innerHeight * 0.6 * tabs.length,
-        onUpdate(self) {
-          const position = self.progress * tabs.length;
-          tabs.forEach((tab, i) => tab.style.setProperty("--progress", String(Math.min(1, Math.max(0, position - i)))));
-          const index = Math.min(tabs.length - 1, Math.floor(position));
-          if (index !== current) {
-            current = index;
-            tabs[index].click(); // the page's own tab code swaps the slide
-          }
-        },
-      });
+    const selectedIndex = () => tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    let current = Math.max(selectedIndex(), 0);
+    tabList.classList.add("is-scrubbed");
+    fit();
+    ScrollTrigger.addEventListener("refreshInit", fit); // re-fit before every re-measure (resize, fonts)
 
-      // A click or arrow key picked another tab: scroll to the start of its slide
-      const observer = new MutationObserver(() => {
-        const picked = selectedIndex();
-        if (picked < 0 || picked === current) return;
-        current = picked;
-        const top = trigger.start + ((trigger.end - trigger.start) * (picked + 0.02)) / tabs.length;
-        window.scrollTo({ top, behavior: reduced() ? "auto" : "smooth" });
-      });
-      observer.observe(tabList, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
-
-      return () => {
-        observer.disconnect();
-        tabList.classList.remove("is-scrubbed");
-        tabs.forEach((tab) => tab.style.removeProperty("--progress"));
-      };
+    const trigger = ScrollTrigger.create({
+      trigger: section,
+      pin: true,
+      refreshPriority: 1, // measure the pin first, so triggers further down account for its space
+      invalidateOnRefresh: true,
+      // Centre the tabs and window in the space under the sticky header
+      start: () => "top " + (headerHeight() + Math.max(0, (room() - needed) / 2) - topIn(tabList)) + "px",
+      end: () => "+=" + window.innerHeight * 0.6 * tabs.length,
+      onUpdate(self) {
+        const position = self.progress * tabs.length;
+        tabs.forEach((tab, i) => tab.style.setProperty("--progress", String(Math.min(1, Math.max(0, position - i)))));
+        const index = Math.min(tabs.length - 1, Math.floor(position));
+        if (index !== current) {
+          current = index;
+          tabs[index].click(); // the page's own tab code swaps the slide
+          fit(); // slides differ in height
+          showTab(tabs[index]);
+        }
+      },
     });
+
+    // A click or arrow key picked another tab: scroll to the start of its slide
+    const observer = new MutationObserver(() => {
+      const picked = selectedIndex();
+      if (picked < 0 || picked === current) return;
+      current = picked;
+      fit();
+      showTab(tabs[picked]);
+      const top = trigger.start + ((trigger.end - trigger.start) * (picked + 0.02)) / tabs.length;
+      window.scrollTo({ top, behavior: reduced() ? "auto" : "smooth" });
+    });
+    observer.observe(tabList, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
   }
 
   // Landing product sheet: rows cascade in and their amounts count up.

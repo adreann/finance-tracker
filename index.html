@@ -533,6 +533,7 @@
 
       .tabs {
         display: flex;
+        flex-shrink: 0; /* the pinned section has a fixed height; never squash the tab row */
         gap: calc(var(--u) * 1.2);
         overflow-x: auto;
         scrollbar-width: none;
@@ -569,7 +570,7 @@
         background: var(--ink);
       }
 
-      /* Scroll slider (finance/motion.js adds .is-scrubbed on wide screens): each tab's
+      /* Scroll slider (finance/motion.js adds .is-scrubbed): each tab's
          line is a progress bar that fills as you scroll through its slide */
       .tabs.is-scrubbed .tab::after {
         content: "";
@@ -583,6 +584,7 @@
 
       .app-window {
         display: flex;
+        flex-shrink: 0;
         gap: calc(var(--u) * 1.6);
         padding: calc(var(--u) * 1.6);
         background: linear-gradient(
