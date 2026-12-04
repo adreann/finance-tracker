@@ -27,7 +27,8 @@
   // newly shown panel can't paint one frame at full opacity before its fade begins.
   gsap.defaults({ lazy: false });
 
-  // Settings > Appearance > Animations: "full" or "reduce" wins; otherwise follow the device
+  // Settings > Appearance > Animations: "full" (default) plays everything, "reduce" fades only,
+  // "device" follows the reduce-motion setting
   const reduced = () => {
     if (root.dataset.motion === "full") return false;
     if (root.dataset.motion === "reduce") return true;

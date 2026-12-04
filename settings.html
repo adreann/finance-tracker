@@ -223,7 +223,7 @@
             <div class="setting">
               <div class="setting-text">
                 <h3 id="motion-label">Animations</h3>
-                <small id="motion-hint">Off calms page, chart, envelope and drawer animations to short fades.</small>
+                <small id="motion-hint">Off calms page, scroll, chart and drawer animations to short fades.</small>
               </div>
               <div class="type-options" id="motion-options" role="radiogroup" aria-labelledby="motion-label" aria-describedby="motion-hint"></div>
             </div>
@@ -304,8 +304,8 @@
           { id: "about", label: "About", icon: "i-alert" },
         ];
         const THEME_LABELS = { light: "Light", dark: "Dark", system: "Match device" };
-        // Saved value -> label. "" follows the device's reduce-motion setting.
-        const MOTION_LABELS = { "": "Match device", full: "On", reduce: "Off" };
+        // Saved value -> label. Nothing saved means On; "device" follows the device's reduce-motion setting.
+        const MOTION_LABELS = { full: "On", device: "Match device", reduce: "Off" };
         const deviceReduces = window.matchMedia("(prefers-reduced-motion: reduce)");
         const state = { transactions: [], debts: [], budgets: {} };
 
@@ -431,7 +431,7 @@
 
         function renderMotionOptions() {
           const saved = FT.getPref("motion");
-          const current = saved in MOTION_LABELS ? saved : "";
+          const current = saved in MOTION_LABELS ? saved : "full";
           $("motion-options").replaceChildren(
             ...Object.entries(MOTION_LABELS).map(([value, text]) => {
               const label = el("label", "type-option");
@@ -446,16 +446,15 @@
           );
           // Say what "Match device" means on this device, so a calm page isn't a surprise
           $("motion-hint").textContent = deviceReduces.matches
-            ? "This device asks for less motion, so Match device shows short fades. Choose On for full animations."
-            : "Off calms page, chart, envelope and drawer animations to short fades.";
+            ? "This device asks for less motion. Choose Match device or Off to calm animations to short fades."
+            : "Off calms page, scroll, chart and drawer animations to short fades.";
         }
         $("motion-options").addEventListener("change", (event) => {
           const value = event.target.value;
           if (!(value in MOTION_LABELS)) return;
           if (!FT.setPref("motion", value)) {
             FT.showNotice("This browser blocked saving, so this resets when you reload.");
-            if (value) document.documentElement.dataset.motion = value;
-            else delete document.documentElement.dataset.motion;
+            document.documentElement.dataset.motion = value;
           } else {
             window.FTTheme.apply();
           }

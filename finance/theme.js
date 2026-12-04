@@ -20,10 +20,11 @@ window.FTTheme = (() => {
     const theme = THEMES.includes(saved) ? saved : "light";
     const dark = theme === "dark" || (theme === "system" && Boolean(darkQuery && darkQuery.matches));
     root.dataset.theme = dark ? "dark" : "light";
-    // "reduce" or "full" overrides the device setting; empty follows the device
+    // Animations are on unless Settings says "reduce" (Off) or "device" (follow the
+    // device's reduce-motion setting). Nothing saved yet means on, so a first visit
+    // always gets the full scroll and text animations.
     const motion = read("ft-motion");
-    if (motion === "reduce" || motion === "full") root.dataset.motion = motion;
-    else delete root.dataset.motion;
+    root.dataset.motion = motion === "reduce" || motion === "device" ? motion : "full";
     if (read("ft-sidebar") === "collapsed") root.dataset.sidebar = "collapsed";
     else delete root.dataset.sidebar;
   }
