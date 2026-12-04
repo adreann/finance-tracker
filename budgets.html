@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Plan your month with envelope budgets in Finance Tracker." />
+    <title>Budgets | Finance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css" />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* ---------- Headline ---------- */
+      .hero {
+        display: flex;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1) calc(var(--u) * 3);
+      }
+      .hero li {
+        display: flex;
+        flex-direction: column;
+      }
+      .hero .value { color: var(--ink); font-weight: 600; }
+      .hero .value.pos { color: var(--ok); }
+      .hero .value.warn { color: var(--warn); }
+      .outside { color: var(--muted); }
+
+      /* ---------- Envelopes ---------- */
+      .envelopes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1.1);
+      }
+      .env {
+        position: relative;
+        flex: 0 1 calc(25% - var(--u) * 0.83);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        min-height: calc(var(--u) * 12);
+        padding: calc(var(--u) * 1.2);
+        border: var(--line-w) solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        isolation: isolate;
+      }
+      /* The fill drops as the envelope is spent */
+      .env-fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: -1;
+        background: var(--mint);
+        transition: height 0.6s var(--ease-out);
+      }
+      .env.is-out .env-fill { height: 100% !important; background: var(--warn-bg); }
+      .env h3 {
+        display: flex;
+        justify-content: space-between;
+        gap: calc(var(--u) * 0.6);
+      }
+      .env h3 > span:last-child { color: var(--muted); font-weight: 500; }
+      .env.is-out data { color: var(--warn); }
+      .env small { color: var(--text); }
+      .env-actions {
+        display: flex;
+        gap: calc(var(--u) * 0.4);
+        margin-top: auto;
+        padding-top: calc(var(--u) * 0.4);
+      }
+      .env-actions .btn {
+        padding: calc(var(--u) * 0.3) calc(var(--u) * 0.9);
+      }
+
+      .hint { color: var(--muted); }
+      .empty .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 0.6); }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1279px) {
+        .env { flex-basis: calc(33.333% - var(--u) * 0.74); }
+      }
+      @media (max-width: 900px) {
+        .env { flex-basis: calc(50% - var(--u) * 0.55); }
+      }
+      @media (max-width: 480px) {
+        .env { flex-basis: 100%; min-height: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" aria-busy="true">
+        <header class="top">
+          <h1>Budgets</h1>
+          <div class="select-wrap">
+            <label class="sr-only" for="currency">Currency</label>
+            <select id="currency"></select>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>New envelope
+          </button>
+          <span class="avatar" aria-hidden="true">You</span>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <div class="month-tabs" id="month-group" role="group" aria-label="Month"></div>
+
+        <ul class="hero" id="hero" aria-label="Month summary"></ul>
+        <p class="outside" id="outside" hidden></p>
+
+        <h2 class="sr-only" id="envelopes-title">Envelopes</h2>
+        <ul class="envelopes" id="envelopes" aria-labelledby="envelopes-title"></ul>
+      </main>
+    </div>
+
+    <!-- New / edit envelope -->
+    <dialog class="drawer" id="env-dialog" aria-labelledby="env-title">
+      <form class="drawer-form" id="env-form" novalidate>
+        <div class="drawer-head">
+          <h2 id="env-title">New envelope</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <p class="hint" id="env-month"></p>
+
+        <div class="field">
+          <label for="e-category">Category</label>
+          <select id="e-category" aria-describedby="e-category-error"></select>
+          <small class="field-error" id="e-category-error"></small>
+        </div>
+
+        <div class="field">
+          <label for="e-amount" id="e-amount-label">Amount for the month</label>
+          <input id="e-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"
+            aria-describedby="e-amount-error" required />
+          <small class="field-error" id="e-amount-error"></small>
+        </div>
+        <p class="hint" id="env-spent" hidden></p>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn btn-danger" id="delete-env" hidden>Delete</button>
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-env">Add envelope</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Move money between envelopes -->
+    <dialog class="drawer" id="move-dialog" aria-labelledby="move-title">
+      <form class="drawer-form" id="move-form" novalidate>
+        <div class="drawer-head">
+          <h2 id="move-title">Move money</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <p id="move-summary"></p>
+
+        <div class="field">
+          <label for="m-to">Move to</label>
+          <select id="m-to"></select>
+        </div>
+        <div class="field">
+          <label for="m-amount" id="m-amount-label">Amount</label>
+          <input id="m-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="m-amount-error" required />
+          <small class="field-error" id="m-amount-error"></small>
+        </div>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Move money</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="toast-text"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+
+    <script src="finance/app.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el, icon, money, round2, sum, TODAY } = FT;
+
+        const state = { budgets: {}, transactions: [], month: TODAY.slice(0, 7), editing: null, moving: null };
+
+        /* ---------- Derived data ---------- */
+        const envelopes = () => state.budgets[state.month] || {};
+        // Categories in the standard order, only those with an envelope this month
+        const envelopeNames = () => FT.SPEND_CATEGORIES.filter((c) => Object.hasOwn(envelopes(), c));
+
+        function spentByCategory() {
+          const totals = {};
+          state.transactions
+            .filter((t) => t.type === "spent" && t.date.startsWith(state.month))
+            .forEach((t) => { totals[t.category] = round2((totals[t.category] || 0) + t.amount); });
+          return totals;
+        }
+
+        function envelopeStatus(category, spent) {
+          const planned = envelopes()[category] || 0;
+          const used = spent[category] || 0;
+          return { planned, used, left: round2(planned - used) };
+        }
+
+        const previousMonth = () => {
+          const months = FT.trackedMonths();
+          const index = months.indexOf(state.month);
+          return index > 0 ? months[index - 1] : null;
+        };
+
+        /* ---------- Helpers ---------- */
+        function parseAmount(text, label) {
+          const clean = text.trim().replace(/,/g, "");
+          if (!clean) return { error: `Enter ${label}.` };
+          if (!/^\d+(\.\d{1,2})?$/.test(clean)) return { error: "Use a number with up to 2 decimal places, like 120.50." };
+          const shown = Number(clean);
+          if (shown > 10000000) return { error: "Enter an amount up to 10,000,000." };
+          return { value: round2(shown / FT.rate()) };
+        }
+        const toShown = (myr) => round2(myr * FT.rate()).toFixed(2);
+
+        function setFieldError(input, message) {
+          $(`${input.id}-error`).textContent = message;
+          if (message) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+        }
+
+        function persist() {
+          if (!FT.saveBudgets(state.budgets)) {
+            FT.showNotice("This browser blocked saving, so your changes will be gone after you reload.");
+          }
+        }
+
+        function snapshot() {
+          return JSON.parse(JSON.stringify(envelopes()));
+        }
+        function restore(month, copy) {
+          state.budgets[month] = copy;
+          persist();
+          renderAll();
+        }
+
+        /* ---------- Render ---------- */
+        function renderMonthTabs() {
+          $("month-group").replaceChildren(
+            ...FT.trackedMonths().map((ym) => {
+              const button = el("button", "", FT.monthLong(ym));
+              button.type = "button";
+              button.dataset.month = ym;
+              button.setAttribute("aria-pressed", String(ym === state.month));
+              return button;
+            }),
+          );
+        }
+
+        function renderHero() {
+          const spent = spentByCategory();
+          const names = envelopeNames();
+          const planned = sum(names, (c) => envelopes()[c]);
+          const left = sum(names, (c) => Math.max(envelopeStatus(c, spent).left, 0));
+          const over = sum(names, (c) => Math.max(-envelopeStatus(c, spent).left, 0));
+          const income = FT.flowTotals(state.transactions.filter((t) => t.date.startsWith(state.month))).in;
+          const unassigned = round2(income - planned);
+
+          const leftItem = el("li");
+          const leftData = el("data", "num", money(left));
+          leftData.value = String(round2(left));
+          leftItem.append(el("small", "", "Left in your envelopes"), leftData);
+
+          const plannedItem = el("li");
+          plannedItem.append(el("small", "", "Planned"), el("span", "value num", money(planned)));
+
+          const jobItem = el("li");
+          if (unassigned >= 0) {
+            jobItem.append(el("small", "", "Income not given a job yet"), el("span", "value num pos", money(unassigned)));
+          } else {
+            jobItem.append(el("small", "", "Planned more than your income"), el("span", "value num warn", `by ${money(-unassigned)}`));
+          }
+
+          const items = [leftItem, plannedItem, jobItem];
+          if (over > 0) {
+            const overItem = el("li");
+            overItem.append(el("small", "", "Over budget"), el("span", "value num warn", money(over)));
+            items.push(overItem);
+          }
+          $("hero").replaceChildren(...items);
+
+          // Spending in categories that have no envelope this month
+          const outside = Object.entries(spent).filter(([c]) => !names.includes(c));
+          $("outside").hidden = outside.length === 0;
+          $("outside").textContent = outside.length
+            ? `${money(sum(outside, ([, v]) => v))} spent outside your envelopes: ${outside.map(([c]) => c).join(", ")}.`
+            : "";
+        }
+
+        function envelopeCard(category, spent) {
+          const { planned, used, left } = envelopeStatus(category, spent);
+          const isOut = left <= 0 && planned > 0;
+          const li = el("li", `env${isOut || (planned === 0 && used > 0) ? " is-out" : ""}`);
+
+          const fill = el("span", "env-fill");
+          fill.setAttribute("aria-hidden", "true");
+          const pct = planned > 0 ? Math.max(0, Math.min(1, left / planned)) * 100 : 0;
+          fill.style.height = "0%";
+          requestAnimationFrame(() => { fill.style.height = `${pct}%`; }); // fill rises to its level
+
+          const heading = el("h3", "", category);
+          heading.append(el("span", "num", money(planned)));
+
+          let leftText = money(left);
+          if (left === 0 && planned > 0) leftText = "Used up";
+          else if (left < 0) leftText = `${money(-left)} over`;
+          else if (planned === 0) leftText = "Empty";
+          const value = el("data", "num", leftText);
+          value.value = String(left);
+          const valueRow = el("p");
+          valueRow.append(value);
+
+          const note = el("small", "num", `${money(used)} spent${left > 0 ? `, ${Math.round(pct)}% left` : ""}`);
+
+          const actions = el("div", "env-actions");
+          const edit = el("button", "btn btn-ghost", "Edit");
+          edit.type = "button";
+          edit.dataset.edit = category;
+          edit.setAttribute("aria-label", `Edit ${category} envelope`);
+          const move = el("button", "btn btn-ghost", "Move money");
+          move.type = "button";
+          move.dataset.move = category;
+          move.setAttribute("aria-label", `Move money from ${category}`);
+          move.disabled = left <= 0 || envelopeNames().length < 2;
+          actions.append(edit, move);
+
+          li.append(fill, heading, valueRow, note, actions);
+          return li;
+        }
+
+        function renderEnvelopes() {
+          const list = $("envelopes");
+          const names = envelopeNames();
+          if (names.length === 0) {
+            const box = el("li", "empty");
+            const actions = el("div", "actions");
+            const prev = previousMonth();
+            if (prev && Object.keys(state.budgets[prev] || {}).length) {
+              const copy = el("button", "btn btn-primary", `Copy ${FT.monthLong(prev)}'s envelopes`);
+              copy.type = "button";
+              copy.addEventListener("click", () => {
+                state.budgets[state.month] = { ...state.budgets[prev] };
+                persist();
+                renderAll();
+                FT.showToast("Envelopes copied");
+              });
+              actions.append(copy);
+            }
+            const add = el("button", "btn btn-ghost");
+            add.type = "button";
+            add.append(icon("i-plus"), document.createTextNode("New envelope"));
+            add.addEventListener("click", () => openEnvelopeDrawer(null));
+            actions.append(add);
+            box.append(el("p", "", `No envelopes for ${FT.monthLong(state.month)} yet. Give each part of your income a job.`), actions);
+            list.replaceChildren(box);
+            return;
+          }
+          const spent = spentByCategory();
+          list.replaceChildren(...names.map((c) => envelopeCard(c, spent)));
+        }
+
+        function renderAll() {
+          renderMonthTabs();
+          renderHero();
+          renderEnvelopes();
+          $("open-add").disabled = envelopeNames().length >= FT.SPEND_CATEGORIES.length;
+        }
+
+        /* ---------- Drawers ---------- */
+        let opener = null;
+        function openDrawer(dialog, focusEl) {
+          opener = document.activeElement;
+          dialog.showModal();
+          focusEl.focus();
+        }
+        function restoreFocus() {
+          const key = opener && opener.dataset ? opener.dataset.edit || opener.dataset.move : null;
+          const again = key && document.querySelector(`[data-edit="${CSS.escape(key)}"]`);
+          (again || (opener && document.contains(opener) && !opener.disabled ? opener : $("open-add"))).focus();
+        }
+        ["env-dialog", "move-dialog"].forEach((id) => {
+          const dialog = $(id);
+          dialog.addEventListener("close", restoreFocus);
+          dialog.addEventListener("click", (event) => {
+            if (event.target.closest("[data-close]") || event.target === dialog) dialog.close();
+          });
+        });
+
+        /* New / edit envelope */
+        const envAmount = $("e-amount");
+        const envCategory = $("e-category");
+
+        function openEnvelopeDrawer(category) {
+          state.editing = category;
+          $("env-form").reset();
+          setFieldError(envAmount, "");
+          setFieldError(envCategory, "");
+          const editing = Boolean(category);
+          $("env-title").textContent = editing ? `Edit ${category}` : "New envelope";
+          $("submit-env").textContent = editing ? "Save changes" : "Add envelope";
+          $("delete-env").hidden = !editing;
+          $("env-month").textContent = `For ${FT.monthLong(state.month)}`;
+          $("e-amount-label").textContent = `Amount for the month (${FT.currencySymbol()})`;
+
+          const free = FT.SPEND_CATEGORIES.filter((c) => c === category || !Object.hasOwn(envelopes(), c));
+          envCategory.replaceChildren(
+            ...free.map((c) => {
+              const option = el("option", "", c);
+              option.value = c;
+              return option;
+            }),
+          );
+          envCategory.disabled = editing;
+          if (editing) envCategory.value = category;
+          envAmount.value = editing ? toShown(envelopes()[category]) : "";
+
+          const used = spentByCategory()[category] || 0;
+          $("env-spent").hidden = !editing;
+          $("env-spent").textContent = editing ? `${money(used)} already spent on ${category} this month.` : "";
+          openDrawer($("env-dialog"), editing ? envAmount : envCategory);
+        }
+
+        $("env-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const category = state.editing || envCategory.value;
+          let categoryError = "";
+          if (!FT.SPEND_CATEGORIES.includes(category)) categoryError = "Choose a category from the list.";
+          else if (!state.editing && Object.hasOwn(envelopes(), category)) categoryError = `${category} already has an envelope.`;
+          const amount = parseAmount(envAmount.value, "an amount");
+          let amountError = amount.error || "";
+          if (!amountError && amount.value < 0.01) amountError = "Enter an amount of at least 0.01.";
+
+          setFieldError(envCategory, categoryError);
+          setFieldError(envAmount, amountError);
+          if (categoryError) { envCategory.focus(); return; }
+          if (amountError) { envAmount.focus(); return; }
+
+          const existing = state.editing ? envelopes()[category] : undefined;
+          const unchanged = existing !== undefined && envAmount.value.trim() === toShown(existing);
+          state.budgets[state.month] = { ...envelopes(), [category]: unchanged ? existing : amount.value };
+          persist();
+          opener = { dataset: { edit: category } };
+          $("env-dialog").close();
+          renderAll();
+          FT.showToast(state.editing ? "Envelope updated" : "Envelope added");
+        });
+
+        $("delete-env").addEventListener("click", () => {
+          const category = state.editing;
+          const month = state.month;
+          const before = snapshot();
+          const next = { ...envelopes() };
+          delete next[category];
+          state.budgets[month] = next;
+          persist();
+          opener = $("open-add");
+          $("env-dialog").close();
+          renderAll();
+          FT.showToast(`${category} envelope deleted`, {
+            label: "Undo",
+            onClick: () => { restore(month, before); FT.showToast("Envelope restored"); },
+          });
+        });
+
+        /* Move money */
+        const moveAmount = $("m-amount");
+        const moveTo = $("m-to");
+
+        function openMoveDrawer(category) {
+          const { left } = envelopeStatus(category, spentByCategory());
+          if (left <= 0) return;
+          state.moving = category;
+          $("move-form").reset();
+          setFieldError(moveAmount, "");
+          $("move-title").textContent = `Move money from ${category}`;
+          $("move-summary").textContent = `${money(left)} left in ${category} you can move.`;
+          $("m-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+          moveTo.replaceChildren(
+            ...envelopeNames().filter((c) => c !== category).map((c) => {
+              const option = el("option", "", c);
+              option.value = c;
+              return option;
+            }),
+          );
+          moveAmount.value = toShown(left);
+          openDrawer($("move-dialog"), moveTo);
+        }
+
+        $("move-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const from = state.moving;
+          const to = moveTo.value;
+          const { left } = envelopeStatus(from, spentByCategory());
+          const amount = parseAmount(moveAmount.value, "an amount");
+          let error = amount.error || "";
+          if (!error && amount.value < 0.01) error = "Enter an amount of at least 0.01.";
+          else if (!error && amount.value > left + 0.005) error = `You can move up to ${money(left)}.`;
+          if (!error && !Object.hasOwn(envelopes(), to)) error = "Choose an envelope to move money to.";
+          setFieldError(moveAmount, error);
+          if (error) { moveAmount.focus(); return; }
+
+          // Moving everything that's left moves the exact amount, without rounding leftovers
+          const moved = Math.abs(amount.value - left) < 0.01 ? left : amount.value;
+          const month = state.month;
+          const before = snapshot();
+          const next = { ...envelopes() };
+          next[from] = round2(next[from] - moved);
+          next[to] = round2(next[to] + moved);
+          state.budgets[month] = next;
+          persist();
+          opener = { dataset: { edit: from } };
+          $("move-dialog").close();
+          renderAll();
+          FT.showToast(`Moved ${money(moved)} to ${to}`, {
+            label: "Undo",
+            onClick: () => { restore(month, before); FT.showToast("Move undone"); },
+          });
+        });
+
+        [envAmount, moveAmount].forEach((input) => input.addEventListener("input", () => setFieldError(input, "")));
+
+        /* ---------- Wire up ---------- */
+        $("month-group").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-month]");
+          if (!button || button.dataset.month === state.month) return;
+          state.month = button.dataset.month;
+          renderAll();
+        });
+        $("envelopes").addEventListener("click", (event) => {
+          const edit = event.target.closest("[data-edit]");
+          const move = event.target.closest("[data-move]");
+          if (move && !move.disabled) openMoveDrawer(move.dataset.move);
+          else if (edit) openEnvelopeDrawer(edit.dataset.edit);
+        });
+        $("open-add").addEventListener("click", () => openEnvelopeDrawer(null));
+
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("budgets");
+          FT.initToast();
+          FT.initCurrencySelect($("currency"), renderAll);
+
+          const budgets = FT.loadBudgets();
+          const transactions = FT.loadTransactions();
+          state.budgets = budgets.budgets;
+          state.transactions = transactions.list;
+          const warning = budgets.warning || transactions.warning;
+          if (warning) FT.showNotice(warning);
+
+          renderAll();
+          $("main").setAttribute("aria-busy", "false");
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("Budgets couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>

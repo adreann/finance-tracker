@@ -1,0 +1,456 @@
+/* Page motion for every Finance Tracker page, built on GSAP.
+   Load order at the end of <body>: page script, gsap.min.js (+ ScrollTrigger on the
+   landing page), then this file. finance/theme.js adds html.ft-intro in <head> so the
+   page stays hidden until the entrance is set up; this file always removes it, even
+   when GSAP did not load, and theme.js removes it after 1.5s as a last resort.
+
+   Motion plan
+   - Entrance: headings rise word by word out of a mask, headline money counts up to
+     its value, then the page's blocks settle in order. The sidebar only animates on
+     the first app page of a visit, so moving between pages feels like one app.
+   - State changes: re-rendered areas (chart, lists, tabs) settle or crossfade in about
+     0.3s; they never replay the entrance.
+   - Leaving: app content fades out before the next page loads.
+   - Reduced motion (device setting or Settings > Appearance): short fades only. */
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+  const reveal = () => root.classList.remove("ft-intro");
+  const gsap = window.gsap;
+  if (!gsap) {
+    reveal(); // GSAP failed to load: show the page as it is
+    return;
+  }
+
+  // Write each animation's start values right away instead of at the next tick, so a
+  // newly shown panel can't paint one frame at full opacity before its fade begins.
+  gsap.defaults({ lazy: false });
+
+  // Settings > Appearance > Animations: "full" or "reduce" wins; otherwise follow the device
+  const reduced = () => {
+    if (root.dataset.motion === "full") return false;
+    if (root.dataset.motion === "reduce") return true;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  };
+  const EASE = "expo.out";
+  const vw = (n) => (window.innerWidth / 100) * n; // GSAP takes px; sizes stay tied to the viewport
+  const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+  const shown = (node) => node.getClientRects().length > 0;
+  const unique = (nodes) => [...new Set(nodes)].filter(shown);
+  const isLanding = Boolean(document.querySelector(".site-header"));
+  const ScrollTrigger = window.ScrollTrigger;
+  if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  // Starts below the first screen, so it should animate when scrolled to, not on load
+  const belowFold = (node) => Boolean(ScrollTrigger) && node.getBoundingClientRect().top > window.innerHeight * 0.9;
+
+  /* ---------- Text ---------- */
+
+  // Wrap each word (or letter) in a masked span so it can rise into view.
+  // Screen readers get the original text once from a visually hidden copy.
+  function split(heading, byLetter) {
+    if (!heading || heading.children.length) return [];
+    const text = heading.textContent.trim().replace(/\s+/g, " ");
+    if (!text) return [];
+    const visual = document.createElement("span");
+    visual.setAttribute("aria-hidden", "true");
+    const pieces = byLetter ? [...text] : text.split(" ");
+    const inners = [];
+    pieces.forEach((piece, i) => {
+      if (!byLetter && i) visual.append(" ");
+      const mask = document.createElement("span");
+      mask.className = "split-mask";
+      const inner = document.createElement("span");
+      inner.textContent = piece; // textContent only: never parse markup
+      mask.append(inner);
+      visual.append(mask);
+      inners.push(inner);
+    });
+    const label = document.createElement("span");
+    label.className = "sr-only";
+    label.textContent = text;
+    heading.replaceChildren(label, visual);
+    return inners;
+  }
+
+  // Count a single amount up from zero ("RM 15,636" or "+RM 498.30 (35%)" is skipped:
+  // only text with exactly one number counts). Stops if the page rewrites the text.
+  const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
+  function countUp(node, delay = 0) {
+    const text = node.textContent;
+    const found = text.match(NUMBER);
+    if (!found || found.length !== 1) return;
+    const raw = found[0];
+    const target = Number.parseFloat(raw.replace(/,/g, ""));
+    if (!Number.isFinite(target) || target === 0) return;
+    const decimals = (raw.split(".")[1] || "").length;
+    const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const at = text.indexOf(raw);
+    const before = text.slice(0, at);
+    const after = text.slice(at + raw.length);
+    const counter = { value: 0 };
+    // Show zero straight away, so the final amount never flashes before the count starts
+    let written = before + format.format(0) + after;
+    node.textContent = written;
+    gsap.to(counter, {
+      value: target,
+      duration: 0.8,
+      delay,
+      ease: "power3.out",
+      onUpdate() {
+        if (node.textContent !== written) return this.kill(); // the page re-rendered it
+        written = before + format.format(counter.value) + after;
+        node.textContent = written;
+      },
+      onComplete() {
+        if (node.textContent === written) node.textContent = text; // exact original text
+      },
+    });
+  }
+
+  /* ---------- Charts ---------- */
+
+  // Entrance only: state changes crossfade instead of replaying this (see watchChanges)
+  function drawChart() {
+    // Dashboard line chart: wipe in from the left
+    $$("#chart svg").forEach((svg) =>
+      gsap.fromTo(svg, { clipPath: "inset(0% 100% 0% 0%)" }, {
+        clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power3.inOut", clearProps: "clipPath",
+      }));
+    // The "so far" marker and its tooltip appear once the line reaches them
+    const marker = $$("#chart .guide, #chart .dot, #chart .tooltip");
+    if (marker.length) gsap.fromTo(marker, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, delay: 0.75, ease: "power2.out", clearProps: CLEAR });
+    // Monthly review: bars grow from the baseline
+    const bars = $$(".year-fill");
+    if (bars.length) {
+      gsap.fromTo(bars, { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.8, ease: EASE, stagger: 0.03, clearProps: CLEAR });
+      gsap.fromTo($$(".year-value"), { autoAlpha: 0, y: vw(0.4) }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.03, delay: 0.3, clearProps: CLEAR });
+    }
+  }
+
+  /* ---------- Entrances ---------- */
+
+  const COUNT_TARGETS = [".stats data.num", ".totals data.num", ".hero data.num", ".net data.num", ".kpis data.num"].join(",");
+
+  // Every entrance goes from a stated start to an explicit, fully visible end and then
+  // clears its inline styles, so a skipped or throttled frame can never leave content hidden.
+  const AT_REST = { autoAlpha: 1, x: 0, y: 0, xPercent: 0, yPercent: 0, rotate: 0, scale: 1, filter: "blur(0px)" };
+  const CLEAR = "opacity,visibility,transform,translate,rotate,scale,filter";
+  function enter(tl, targets, from, vars, position) {
+    const list = (typeof targets === "string" ? $$(targets) : targets).filter(Boolean);
+    if (!list.length) return tl;
+    const to = {};
+    Object.keys(from).forEach((key) => { to[key] = AT_REST[key]; });
+    return tl.fromTo(list, from, { ...to, ...vars, clearProps: CLEAR }, position);
+  }
+
+  /* ---------- Scroll ---------- */
+
+  // Blocks below the first screen rise in as they scroll into view, a few at a time.
+  function revealOnScroll(nodes) {
+    if (!nodes.length) return;
+    gsap.set(nodes, { autoAlpha: 0, y: vw(2) });
+    ScrollTrigger.batch(nodes, {
+      start: "top 96%",
+      once: true,
+      onEnter: (batch) => {
+        gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.9, ease: EASE, stagger: 0.08, overwrite: true, clearProps: CLEAR });
+        // Money in a block counts up as the block arrives
+        batch.forEach((block, i) =>
+          $$("data, .num", block).slice(0, 20).forEach((node) => countUp(node, 0.15 + i * 0.08)));
+      },
+    });
+  }
+
+  // Headings like "Overdue <span>1</span>" or "Thursday 3 Dec <span>+RM 131.50</span>":
+  // wrap only the leading words, in one group so flex layouts keep their spacing. The
+  // words stay real text, so screen readers read the heading as before.
+  function splitLeadingWords(heading) {
+    const first = heading.firstChild;
+    if (!first || !first.textContent.trim()) return [];
+    // "<span>Thursday 3 Dec</span><span>+RM 131.50</span>": split inside the plain first span
+    const isPlainSpan = first.nodeType === Node.ELEMENT_NODE && first.tagName === "SPAN" && !first.children.length;
+    if (first.nodeType !== Node.TEXT_NODE && !isPlainSpan) return [];
+    const group = document.createElement("span");
+    const inners = [];
+    first.textContent.trim().split(/\s+/).forEach((word, i) => {
+      if (i) group.append(" ");
+      const mask = document.createElement("span");
+      mask.className = "split-mask";
+      const inner = document.createElement("span");
+      inner.textContent = word; // textContent only: never parse markup
+      mask.append(inner);
+      group.append(mask);
+      inners.push(inner);
+    });
+    if (isPlainSpan) {
+      first.replaceChildren(...group.childNodes); // keep the span and its classes
+    } else {
+      if (/\s$/.test(first.textContent)) group.append(" ");
+      heading.replaceChild(group, first);
+    }
+    return inners;
+  }
+
+  // Section and card headings rise word by word as each one scrolls into view (on load
+  // for the ones already on screen). Any the page entrance already animates are skipped.
+  const SCROLL_HEADINGS = "main h2, main h3";
+  function headingsOnScroll() {
+    $$(SCROLL_HEADINGS)
+      .filter((heading) => shown(heading) && !heading.matches(".sr-only") &&
+        !heading.closest("dialog, .top, .verdict, .features-header, [hidden]"))
+      .forEach((heading) => {
+        const words = heading.children.length ? splitLeadingWords(heading) : split(heading);
+        if (!words.length) return;
+        gsap.fromTo(words, { yPercent: 110 }, {
+          yPercent: 0, duration: 0.8, ease: EASE, stagger: 0.05, clearProps: CLEAR,
+          scrollTrigger: { trigger: heading, start: "top 94%", once: true },
+        });
+      });
+  }
+
+  function appIntro() {
+    let firstVisit = true;
+    try {
+      firstVisit = !sessionStorage.getItem("ft-app-seen");
+      sessionStorage.setItem("ft-app-seen", "1");
+    } catch {
+      /* storage blocked: animate the sidebar every time */
+    }
+
+    const tl = gsap.timeline({ defaults: { ease: EASE } });
+    if (firstVisit) {
+      enter(tl, unique([document.querySelector(".sidebar .logo"), ...$$(".nav-list li"), document.querySelector(".sidebar-toggle")].filter(Boolean)),
+        { autoAlpha: 0, x: -vw(1.2) }, { duration: 0.7, stagger: 0.05 }, 0);
+    }
+    enter(tl, $$("main"), { autoAlpha: 0, y: vw(0.8) }, { duration: 0.6 }, 0);
+    enter(tl, split(document.querySelector("main h1")), { yPercent: 110 }, { duration: 0.9, stagger: 0.06 }, 0.08);
+    enter(tl, unique($$(".top > :not(h1)")), { autoAlpha: 0, y: -vw(0.5) }, { duration: 0.6, stagger: 0.05 }, 0.15);
+
+    const allBlocks = unique($$([
+      ".notice:not([hidden])", ".month-tabs", ".compare", ".filters", ".outside", ".net", ".verdict",
+      ".stats > li", ".totals > li", ".hero > li", ".kpis > li", ".card", ".envelopes > li",
+      ".days > *", ".timeline > *", ".settings .tabs", ".panel:not([hidden]) > *",
+    ].join(",")));
+    const later = allBlocks.filter(belowFold);
+    const blocks = allBlocks.filter((node) => !later.includes(node));
+    const isLater = (node) => later.some((block) => block.contains(node));
+    enter(tl, blocks, { autoAlpha: 0, y: vw(1.4) }, { duration: 0.8, stagger: Math.min(0.06, 0.6 / (blocks.length || 1)) }, 0.2);
+    enter(tl, unique($$(".card tbody tr")).filter((row) => !isLater(row)), { autoAlpha: 0, x: -vw(0.6) }, { duration: 0.6, stagger: 0.03 }, 0.45);
+    enter(tl, split(document.querySelector(".verdict h2"), true), { yPercent: 105, rotate: 6 }, { duration: 1, stagger: 0.05 }, 0.35);
+
+    $$(COUNT_TARGETS).filter((node) => shown(node) && !isLater(node))
+      .forEach((node, i) => countUp(node, 0.3 + Math.min(i * 0.05, 0.25)));
+
+    revealOnScroll(later);
+    const chart = document.getElementById("chart");
+    if (chart && isLater(chart)) {
+      // Below the fold (phones): draw the chart when its card scrolls in
+      ScrollTrigger.create({ trigger: chart, start: "top 96%", once: true, onEnter: () => drawChart() });
+    } else {
+      tl.add(() => drawChart(), 0.3);
+    }
+  }
+
+  function landingIntro() {
+    const tl = gsap.timeline({ defaults: { ease: EASE } });
+    enter(tl, ".site-header", { autoAlpha: 0, y: -vw(1) }, { duration: 0.8 }, 0);
+    enter(tl, split(document.querySelector(".hero h1")), { yPercent: 110 }, { duration: 1.1, stagger: 0.07 }, 0.15);
+    enter(tl, ".hero-lead", { autoAlpha: 0, y: vw(1) }, { duration: 0.9 }, 0.5);
+    enter(tl, ".hero-actions > *", { autoAlpha: 0, y: vw(1) }, { duration: 0.8, stagger: 0.08 }, 0.6);
+    enter(tl, ".hero-points li", { autoAlpha: 0, y: vw(0.6) }, { duration: 0.7, stagger: 0.07 }, 0.75);
+
+    // Focal moment: the product window rises into focus, then its sheet fills in.
+    // On short screens it waits until it is scrolled to, so the moment isn't missed.
+    const appWindow = document.querySelector(".app-window");
+    const onScroll = Boolean(appWindow) && belowFold(appWindow);
+    const pt = onScroll
+      ? gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: appWindow, start: "top 88%", once: true } })
+      : tl;
+    const at = onScroll ? 0 : 0.75;
+    enter(pt, ".product .tabs", { autoAlpha: 0, y: vw(1) }, { duration: 0.8 }, at);
+    enter(pt, ".app-window", { autoAlpha: 0, y: vw(4), scale: 0.96, filter: "blur(" + vw(1) + "px)" }, { duration: 1.2 }, at + 0.05);
+    fillSheet(pt, at + 0.45); // rows start hidden, so the blurred window never shows a full sheet first
+
+    if (ScrollTrigger) productSlider();
+
+    // Features: the heading reveals once in view, then each feature as it is reached
+    const header = document.querySelector(".features-header");
+    if (header && ScrollTrigger) {
+      const st = gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: header, start: "top 82%", once: true } });
+      enter(st, split(header.querySelector("h2")), { yPercent: 110 }, { duration: 1, stagger: 0.06 }, 0);
+      enter(st, unique($$(":scope > :not(h2)", header)), { autoAlpha: 0, y: vw(1) }, { duration: 0.8, stagger: 0.08 }, 0.15);
+    }
+    if (ScrollTrigger) revealOnScroll(unique($$(".feature-list > li")));
+  }
+
+  // Landing product tabs as a scroll slider (wide screens only): the section pins in the
+  // middle of the screen, each tab's line fills as you scroll, and a full line moves on to
+  // the next slide. Picking a tab scrolls to its slide, so tabs and scroll always agree.
+  // Phones and short windows keep the plain click-to-switch tabs.
+  function productSlider() {
+    const section = document.querySelector(".product");
+    const tabList = section && section.querySelector(".tabs");
+    const tabs = tabList ? $$(".tab", tabList) : [];
+    if (tabs.length < 2) return;
+    const header = document.querySelector(".site-header");
+
+    gsap.matchMedia().add("(min-width: 901px)", () => {
+      const headerHeight = () => (header ? header.offsetHeight : 0);
+      const appWindow = section.querySelector(".app-window");
+      // What has to stay on screen: the tabs down to the bottom of the app window
+      // (offsets, not screen positions, so the entrance's transform doesn't skew them)
+      const visibleHeight = () => appWindow.offsetTop + appWindow.offsetHeight - tabList.offsetTop;
+      const room = () => window.innerHeight - headerHeight();
+      if (!appWindow || visibleHeight() > room()) return undefined; // can't fit while pinned
+
+      const selectedIndex = () => tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+      let current = Math.max(selectedIndex(), 0);
+      tabList.classList.add("is-scrubbed");
+
+      const trigger = ScrollTrigger.create({
+        trigger: section,
+        pin: true,
+        refreshPriority: 1, // measure the pin first, so triggers further down account for its space
+        invalidateOnRefresh: true,
+        // Centre the tabs and window in the space under the sticky header
+        start: () => "top " + (headerHeight() + Math.max(0, (room() - visibleHeight()) / 2) - tabList.offsetTop) + "px",
+        end: () => "+=" + window.innerHeight * 0.6 * tabs.length,
+        onUpdate(self) {
+          const position = self.progress * tabs.length;
+          tabs.forEach((tab, i) => tab.style.setProperty("--progress", String(Math.min(1, Math.max(0, position - i)))));
+          const index = Math.min(tabs.length - 1, Math.floor(position));
+          if (index !== current) {
+            current = index;
+            tabs[index].click(); // the page's own tab code swaps the slide
+          }
+        },
+      });
+
+      // A click or arrow key picked another tab: scroll to the start of its slide
+      const observer = new MutationObserver(() => {
+        const picked = selectedIndex();
+        if (picked < 0 || picked === current) return;
+        current = picked;
+        const top = trigger.start + ((trigger.end - trigger.start) * (picked + 0.02)) / tabs.length;
+        window.scrollTo({ top, behavior: reduced() ? "auto" : "smooth" });
+      });
+      observer.observe(tabList, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+
+      return () => {
+        observer.disconnect();
+        tabList.classList.remove("is-scrubbed");
+        tabs.forEach((tab) => tab.style.removeProperty("--progress"));
+      };
+    });
+  }
+
+  // Landing product sheet: rows cascade in and their amounts count up.
+  // On the intro it joins the main timeline at `at`; on a tab change it plays at once.
+  function fillSheet(tl = gsap.timeline({ defaults: { ease: EASE } }), at = 0) {
+    const panel = document.getElementById("product-panel");
+    if (!panel) return;
+    const rows = unique($$("tr, li, .sheet-meta > *", panel));
+    enter(tl, rows, { autoAlpha: 0, y: vw(0.5) }, { duration: 0.5, stagger: Math.min(0.04, 0.4 / (rows.length || 1)) }, at);
+    // Start counting when the timeline reaches the rows (it may be waiting for a scroll)
+    tl.add(() => $$("td", panel).forEach((cell, i) => countUp(cell, 0.1 + Math.min(i * 0.01, 0.2))), at);
+  }
+
+  /* ---------- State changes ---------- */
+
+  // Areas a page re-renders on clicks (tabs, filters, month pickers, toggles)
+  const LIVE_AREAS = [
+    "#chart", "#ring-body", "#stats", "#tx-body", "#debts-body", "#days", "#totals", "#envelopes", "#hero",
+    "#timeline", "#net", "#balances", "#verdict", "#kpis", "#budget-body", "#year", "#counts", "#product-panel",
+  ];
+
+  function watchChanges() {
+    const pending = new Set();
+    let frame = 0;
+    // Routine state changes stay short (about 0.3s) and never replay the entrance:
+    // no wipe, no counting from zero, and the old content is never blanked first.
+    const flush = () => {
+      frame = 0;
+      const calm = reduced(); // the Settings switch can change during a visit
+      pending.forEach((area) => {
+        const kids = unique([...area.children]);
+        gsap.killTweensOf(kids);
+        if (calm) return; // the new content is already in place
+        if (area.id === "product-panel") return fillSheet();
+        const typing = document.activeElement && document.activeElement.matches("input, textarea");
+        if (typing || area.id === "chart" || area.id === "year") {
+          // Charts and live search results crossfade in place, without movement
+          gsap.fromTo(kids, { autoAlpha: 0.35 }, { autoAlpha: 1, duration: 0.3, ease: "power2.out", overwrite: true, clearProps: CLEAR });
+          return;
+        }
+        gsap.fromTo(kids, { autoAlpha: 0, y: vw(0.5) }, {
+          autoAlpha: 1, y: 0, duration: 0.3, ease: EASE, stagger: Math.min(0.03, 0.15 / (kids.length || 1)), overwrite: true, clearProps: CLEAR,
+        });
+      });
+      pending.clear();
+    };
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => {
+        const area = record.target.closest ? record.target.closest(LIVE_AREAS.join(",")) : null;
+        if (area && record.target === area) pending.add(area);
+      });
+      if (pending.size && !frame) frame = requestAnimationFrame(flush);
+    });
+    LIVE_AREAS.forEach((selector) => {
+      const area = document.querySelector(selector);
+      if (area) observer.observe(area, { childList: true });
+    });
+
+    // Settings tabs: the newly shown panel settles in
+    $$(".panel").forEach((panel) =>
+      new MutationObserver(() => {
+        if (panel.hidden || reduced()) return;
+        gsap.fromTo(unique([...panel.children]), { autoAlpha: 0, y: vw(0.5) }, {
+          autoAlpha: 1, y: 0, duration: 0.3, ease: EASE, stagger: 0.03, overwrite: true, clearProps: CLEAR,
+        });
+      }).observe(panel, { attributes: true, attributeFilter: ["hidden"] }));
+  }
+
+  /* ---------- Leaving ---------- */
+
+  function fadeOutOnLeave() {
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[href]");
+      if (!link || event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.target && link.target !== "_self") return;
+      if (link.hasAttribute("download")) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin || !url.pathname.endsWith(".html") || url.pathname === location.pathname) return;
+      if (reduced()) return; // turned on during this visit: leave straight away
+      event.preventDefault();
+      const go = () => location.assign(url.href);
+      const leaving = isLanding ? $$("body > header, body > main") : $$("main");
+      gsap.to(leaving, { autoAlpha: 0, y: -vw(0.6), duration: 0.22, ease: "power2.in", onComplete: go });
+      setTimeout(go, 500); // never get stuck if the tween is interrupted
+    });
+    // Back/forward cache restores the faded page: put it back
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) gsap.set($$("body > header, body > main, main"), { clearProps: "opacity,visibility,transform" });
+    });
+  }
+
+  /* ---------- Start ---------- */
+
+  try {
+    if (reduced()) {
+      // Fewer, gentler animations: a short fade, no movement or counting
+      gsap.fromTo(isLanding ? $$("body > header, body > main") : $$("main"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "power1.out", clearProps: CLEAR });
+    } else {
+      if (isLanding) landingIntro();
+      else appIntro();
+      if (ScrollTrigger) headingsOnScroll();
+      watchChanges();
+      fadeOutOnLeave();
+    }
+  } catch (error) {
+    console.error(error); // motion is optional: never block the page
+  } finally {
+    reveal();
+  }
+})();

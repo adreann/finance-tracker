@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Your Finance Tracker dashboard: spending, savings, debts and latest transactions." />
+    <title>Dashboard | Finance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css" />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* ---------- Layout ---------- */
+      .overview,
+      .lower {
+        display: flex;
+        gap: var(--gap);
+      }
+      .overview-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap);
+      }
+      .ring-card,
+      .debts-card { flex: 0 0 calc(var(--u) * 27); }
+      .chart-card,
+      .tx-card { flex: 1; }
+
+      /* ---------- Stats ---------- */
+      .stats {
+        display: flex;
+        gap: calc(var(--u) * 1.1);
+      }
+      .stat {
+        flex: 1 1 0;
+        gap: calc(var(--u) * 0.45);
+      }
+      .stat h3 {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+        font-weight: 500;
+      }
+      .stat-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: calc(var(--u) * 1.9);
+        height: calc(var(--u) * 1.9);
+        border-radius: 50%;
+        background: var(--mint);
+        color: var(--accent-text);
+      }
+      .stat-icon .icon { width: var(--u); height: var(--u); }
+      .stat .chip { white-space: normal; }
+
+      /* ---------- Line chart ---------- */
+      .legend-key {
+        display: flex;
+        gap: calc(var(--u) * 1);
+        margin-left: auto;
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .legend-key span,
+      .tooltip-row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.4);
+      }
+      .swatch-spent { background: var(--green-deep); }
+      .swatch-saved { background: var(--green); }
+
+      .chart {
+        flex: 1;
+        display: flex;
+        gap: calc(var(--u) * 0.6);
+        padding-top: calc(var(--u) * 0.6);
+      }
+      .y-axis {
+        position: relative;
+        flex: 0 0 calc(var(--u) * 2.6);
+        margin-bottom: calc(var(--u) * 1.9);
+      }
+      .y-axis small {
+        position: absolute;
+        right: 0;
+        transform: translateY(50%);
+        color: var(--muted);
+      }
+      .plot-area {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+      }
+      .plot {
+        position: relative;
+        flex: 1;
+        min-height: calc(var(--u) * 15);
+        border-radius: calc(var(--u) * 0.3);
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .grid-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: var(--line-w) solid var(--line-soft);
+      }
+      .lines {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .lines path {
+        fill: none;
+        stroke-width: calc(var(--u) * 0.22);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .lines .area { fill: url(#saved-fill); stroke: none; }
+      .lines .spent { stroke: var(--green-deep); }
+      .lines .saved { stroke: var(--green); }
+      .lines .partial { stroke-dasharray: calc(var(--u) * 0.45) calc(var(--u) * 0.45); }
+
+      .guide {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: var(--line-w) dashed var(--sage);
+        pointer-events: none;
+      }
+      .dot {
+        position: absolute;
+        width: calc(var(--u) * 0.95);
+        height: calc(var(--u) * 0.95);
+        border: calc(var(--u) * 0.2) solid var(--white);
+        border-radius: 50%;
+        transform: translate(-50%, 50%);
+        box-shadow: 0 0 0 var(--line-w) rgba(20, 20, 20, 0.12);
+        pointer-events: none;
+      }
+      .dot-spent { background: var(--green-deep); }
+      .dot-saved { background: var(--green); }
+      .tooltip {
+        position: absolute;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.2);
+        min-width: calc(var(--u) * 10);
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8);
+        border: var(--line-w) solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--white);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        transform: translateX(calc(var(--u) * 0.9));
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .tooltip.flip { transform: translateX(calc(-100% - var(--u) * 0.9)); }
+      .tooltip small { color: var(--muted); }
+      .tooltip-row { font-weight: 600; }
+
+      .x-axis {
+        position: relative;
+        height: calc(var(--u) * 1.4);
+      }
+      .x-axis small {
+        position: absolute;
+        top: 0;
+        color: var(--muted);
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .x-axis small:first-child { transform: none; }
+      .x-axis small:last-child { transform: translateX(-100%); }
+      .x-axis small.is-active { color: var(--ink); font-weight: 600; }
+
+      /* ---------- Ring chart ---------- */
+      .ring-body {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.8);
+      }
+      .ring {
+        align-self: center;
+        width: calc(var(--u) * 11);
+        height: calc(var(--u) * 11);
+      }
+      .ring circle {
+        fill: none;
+        stroke-width: 12;
+        stroke-linecap: round;
+        transition: stroke-dasharray 0.6s var(--ease-out);
+      }
+      .ring .track { stroke: var(--ring-track); }
+      .ring-detail {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        min-width: 0;
+      }
+      .ring-total { display: flex; flex-direction: column; }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.7);
+        padding: calc(var(--u) * 0.35) 0;
+        border-top: var(--line-w) solid var(--line-soft);
+      }
+      .legend .swatch { width: calc(var(--u) * 0.75); height: calc(var(--u) * 0.75); }
+      .legend-name {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .legend-name small { color: var(--muted); font-weight: 400; }
+      .legend-pct {
+        padding: calc(var(--u) * 0.2) calc(var(--u) * 0.6);
+        border-radius: var(--radius-sm);
+        background: var(--canvas);
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      /* ---------- Spending / Budgets switch ---------- */
+      .card-switch { margin-left: auto; }
+      .card-switch button { padding: calc(var(--u) * 0.3) calc(var(--u) * 0.85); }
+      .ring-body.is-budgets { flex-direction: column; align-items: stretch; }
+      .budget-list {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.65);
+      }
+      .budget-list li {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.25);
+      }
+      .budget-top {
+        display: flex;
+        justify-content: space-between;
+        gap: calc(var(--u) * 0.6);
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .budget-top small { color: var(--muted); font-weight: 400; white-space: nowrap; }
+      .budget-top small.warn { color: var(--warn); font-weight: 500; }
+      .budget-bar {
+        height: calc(var(--u) * 0.5);
+        border-radius: var(--pill);
+        background: var(--ring-track);
+        overflow: hidden;
+      }
+      .budget-bar span {
+        display: block;
+        height: 100%;
+        border-radius: var(--pill);
+        background: var(--green);
+        transition: width 0.6s var(--ease-out);
+      }
+      .budget-bar .is-out { background: var(--warn-bar); }
+
+      /* ---------- Transactions table ---------- */
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; }
+      th {
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.6) calc(var(--u) * 0.45) 0;
+        border-bottom: var(--line-w) solid var(--line);
+        color: var(--muted);
+        font-weight: 500;
+        text-align: left;
+      }
+      td {
+        padding: calc(var(--u) * 0.55) calc(var(--u) * 0.6) calc(var(--u) * 0.55) 0;
+        border-bottom: var(--line-w) solid var(--line-soft);
+        color: var(--ink);
+        font-weight: 500;
+        vertical-align: middle;
+      }
+      th:last-child, td:last-child { padding-right: 0; text-align: right; }
+      tbody tr:last-child td { border-bottom: 0; }
+      td small { display: block; color: var(--muted); font-weight: 400; }
+      td.amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+      td.col-date { white-space: nowrap; }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1279px) {
+        .overview { flex-direction: column; }
+        .ring-card { flex: auto; }
+        .ring-body { flex-direction: row; align-items: center; gap: calc(var(--u) * 2); }
+        .ring { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+        .debts-card { flex-basis: calc(var(--u) * 30); }
+      }
+      @media (max-width: 900px) {
+        .lower { flex-direction: column; }
+        .debts-card { flex: auto; }
+        .stats { flex-wrap: wrap; }
+        .stat { flex: 1 1 calc(50% - var(--u) * 0.55); }
+      }
+      @media (max-width: 640px) {
+        .ring-body { flex-direction: column; align-items: stretch; }
+        .col-date { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" aria-busy="true">
+        <header class="top">
+          <h1>Dashboard</h1>
+          <div class="segmented" role="group" aria-label="Time range" id="range-group"></div>
+          <div class="select-wrap">
+            <label class="sr-only" for="currency">Currency</label>
+            <select id="currency"></select>
+          </div>
+          <span class="avatar" aria-hidden="true">You</span>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <section class="overview" aria-label="Overview">
+          <div class="overview-main">
+            <ul class="stats" id="stats" aria-label="Totals"></ul>
+
+            <section class="card chart-card" aria-labelledby="chart-title">
+              <div class="card-head">
+                <h2 id="chart-title">Spent and saved</h2>
+                <p class="legend-key" aria-hidden="true">
+                  <span><i class="swatch swatch-spent"></i>Spent</span>
+                  <span><i class="swatch swatch-saved"></i>Saved</span>
+                </p>
+              </div>
+              <div class="chart" id="chart"></div>
+              <p class="sr-only" id="chart-live" aria-live="polite"></p>
+            </section>
+          </div>
+
+          <section class="card ring-card" aria-labelledby="ring-title">
+            <div class="card-head">
+              <h2 id="ring-title">Where your money went</h2>
+              <div class="segmented card-switch" id="ring-switch" role="group" aria-label="Show in this card">
+                <button type="button" data-view="spending" aria-pressed="true">Spending</button>
+                <button type="button" data-view="budgets" aria-pressed="false">Budgets</button>
+              </div>
+            </div>
+            <div class="ring-body" id="ring-body" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section class="lower" aria-label="Activity">
+          <section class="card tx-card" aria-labelledby="tx-title">
+            <div class="card-head">
+              <h2 id="tx-title">Latest transactions</h2>
+              <a class="card-link" href="transactions.html">See all</a>
+            </div>
+            <div class="table-wrap" id="tx-body"></div>
+          </section>
+
+          <section class="card debts-card" id="debts" aria-labelledby="debts-title">
+            <div class="card-head">
+              <h2 id="debts-title">Debts</h2>
+              <a class="card-link" href="debts.html">Manage</a>
+            </div>
+            <div id="debts-body"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <script src="finance/app.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el, svgEl, icon, round2, sum, money, TX_TYPES, TODAY, TRACK_START } = FT;
+
+        const RANGES = [
+          { id: "month", label: "This month", span: "this month" },
+          { id: "6m", label: "6 months", span: "last 6 months" },
+          { id: "year", label: "This year", span: "this year" },
+        ];
+        const RING_COLORS = ["var(--green-deep)", "var(--green)", "var(--lime)", "var(--sage)"];
+        const RING_RADII = [96, 76, 56, 36];
+
+        const state = {
+          range: "6m",
+          transactions: [],
+          debts: [],
+          budgets: {},
+          ringView: "spending", // "spending" (ring) or "budgets" (this month's envelopes)
+          activeIndex: null, // hovered / keyboard-selected point on the line chart
+        };
+
+        const rangeSpan = () => RANGES.find((r) => r.id === state.range).span;
+
+        /* ---------- Derived data ---------- */
+        // Imported history only has monthly totals, so split them into categories
+        function splitSpending(spent) {
+          const rest = Math.max(spent - 1200, 0);
+          const groceries = round2(rest * 0.45);
+          const utilities = round2(rest * 0.25);
+          const dining = round2(rest * 0.18);
+          return {
+            Housing: Math.min(spent, 1200),
+            Groceries: groceries,
+            Utilities: utilities,
+            "Dining out": dining,
+            Transport: round2(rest - groceries - utilities - dining),
+          };
+        }
+
+        // Months since tracking started come from the actual transactions
+        function trackedMonth(ym) {
+          const list = state.transactions.filter((t) => t.date.startsWith(ym));
+          const totals = FT.flowTotals(list);
+          const categories = {};
+          list.filter((t) => t.type === "spent").forEach((t) => {
+            categories[t.category] = round2((categories[t.category] || 0) + t.amount);
+          });
+          return { month: ym, spent: totals.spent, saved: totals.saved, categories, partial: ym === TODAY.slice(0, 7) };
+        }
+
+        function allMonths() {
+          return FT.HISTORY
+            .map((m) => ({ ...m, categories: splitSpending(m.spent), partial: false }))
+            .concat(FT.trackedMonths().map(trackedMonth));
+        }
+
+        function monthsFor(range) {
+          const months = allMonths();
+          if (range === "month") return months.slice(-1);
+          return range === "6m" ? months.slice(-6) : months;
+        }
+
+        function totalsFor(range) {
+          const months = monthsFor(range);
+          const categories = {};
+          months.forEach((m) =>
+            Object.entries(m.categories).forEach(([name, value]) => {
+              categories[name] = round2((categories[name] || 0) + value);
+            }),
+          );
+          return { spent: round2(sum(months, (m) => m.spent)), saved: round2(sum(months, (m) => m.saved)), categories };
+        }
+
+        // Line chart points: daily running totals this month, otherwise monthly totals
+        function seriesFor(range) {
+          if (range === "month") {
+            const monthStart = `${TODAY.slice(0, 7)}-01`;
+            const list = state.transactions.filter((t) => t.date >= monthStart && t.date <= TODAY);
+            const days = FT.daysBetween(monthStart, TODAY) + 1;
+            return Array.from({ length: days }, (_, i) => {
+              const date = `${TODAY.slice(0, 8)}${String(i + 1).padStart(2, "0")}`;
+              const totals = FT.flowTotals(list.filter((t) => t.date <= date));
+              return { label: FT.dayMonth(date), spent: totals.spent, saved: totals.saved, partial: false };
+            });
+          }
+          return monthsFor(range).map((m) => ({ label: FT.monthShort(m.month), spent: m.spent, saved: m.saved, partial: m.partial }));
+        }
+
+        function emptyWithLink(message) {
+          const box = el("div", "empty");
+          const link = el("a", "btn btn-primary");
+          link.href = "transactions.html#add";
+          link.append(icon("i-plus"), document.createTextNode("Add a transaction"));
+          box.append(el("p", "", message), link);
+          return box;
+        }
+
+        /* ---------- Range buttons ---------- */
+        function renderRangeButtons() {
+          $("range-group").replaceChildren(
+            ...RANGES.map((range) => {
+              const button = el("button", "", range.label);
+              button.type = "button";
+              button.dataset.range = range.id;
+              button.setAttribute("aria-pressed", String(range.id === state.range));
+              return button;
+            }),
+          );
+        }
+
+        /* ---------- Stats ---------- */
+        function compareChip(current, previous, moreIsGood, period) {
+          if (!previous) return { text: `No data for ${period}`, tone: "chip-neutral" };
+          const change = Math.round(((current - previous) / previous) * 100);
+          if (change === 0) return { text: `Same as ${period}`, tone: "chip-neutral" };
+          const up = change > 0;
+          return { text: `${Math.abs(change)}% ${up ? "more" : "less"} than ${period}`, tone: up === moreIsGood ? "" : "chip-warn" };
+        }
+
+        function renderStats() {
+          const totals = totalsFor(state.range);
+          let spentChip;
+          let savedChip;
+          if (state.range === "6m") {
+            const earlier = allMonths().slice(-12, -6);
+            const period = `${FT.monthShort(earlier[0].month)} to ${FT.monthShort(earlier[earlier.length - 1].month)}`;
+            spentChip = compareChip(totals.spent, sum(earlier, (m) => m.spent), false, period);
+            savedChip = compareChip(totals.saved, sum(earlier, (m) => m.saved), true, period);
+          } else {
+            const soFar = state.range === "month" ? `1 to ${FT.dayMonth(TODAY)} so far` : `Jan to ${FT.dayMonth(TODAY)}`;
+            spentChip = savedChip = { text: soFar, tone: "chip-neutral" };
+          }
+
+          const withStatus = state.debts.map((d) => ({ debt: d, ...FT.debtStatus(d, state.transactions) }));
+          const owed = withStatus.filter((s) => s.debt.direction === "owedToMe");
+          const owe = withStatus.filter((s) => s.debt.direction === "iOwe");
+          const owedLeft = sum(owed, (s) => s.left);
+          const owedBack = sum(owed, (s) => s.paid);
+          const iOweLeft = sum(owe, (s) => s.left);
+          const nextDue = owe
+            .filter((s) => s.left > 0)
+            .sort((a, b) => a.debt.due.localeCompare(b.debt.due))
+            .map((s) => s.debt)[0];
+
+          const cards = [
+            { label: "Spent", icon: "i-out", value: totals.spent, chip: spentChip },
+            { label: "Saved", icon: "i-save", value: totals.saved, chip: savedChip },
+            { label: "Owed to me", icon: "i-in", value: owedLeft, chip: { text: `${money(owedBack, true)} collected`, tone: "" } },
+            {
+              label: "I owe",
+              icon: "i-card",
+              value: iOweLeft,
+              chip: nextDue
+                ? { text: nextDue.due < TODAY ? `${nextDue.name} overdue` : `${nextDue.name} due ${FT.dayMonth(nextDue.due)}`, tone: "chip-warn" }
+                : { text: "Nothing to pay", tone: "chip-neutral" },
+            },
+          ];
+
+          $("stats").replaceChildren(
+            ...cards.map((card) => {
+              const li = el("li", "card stat");
+              const heading = el("h3");
+              const badge = el("span", "stat-icon");
+              badge.append(icon(card.icon));
+              heading.append(badge, document.createTextNode(card.label));
+              const value = el("data", "num", money(card.value, true));
+              value.value = String(round2(card.value));
+              const valueRow = el("p");
+              valueRow.append(value);
+              li.append(heading, valueRow, el("small", `chip ${card.chip.tone}`.trim(), card.chip.text));
+              return li;
+            }),
+          );
+        }
+
+        /* ---------- Line chart ---------- */
+        function niceScale(max) {
+          const raw = max / 3;
+          const magnitude = 10 ** Math.floor(Math.log10(raw));
+          const norm = raw / magnitude;
+          const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * magnitude;
+          return { top: step * Math.ceil(max / step), step };
+        }
+
+        function smoothPath(points) {
+          return points
+            .map((p, i) => {
+              if (i === 0) return `M${p.x} ${p.y}`;
+              const prev = points[i - 1];
+              const mid = (prev.x + p.x) / 2;
+              return `C${mid} ${prev.y} ${mid} ${p.y} ${p.x} ${p.y}`;
+            })
+            .join("");
+        }
+
+        let chartModel = null;
+
+        function renderChart() {
+          const chart = $("chart");
+          const series = seriesFor(state.range);
+          const rate = FT.rate();
+          const max = Math.max(...series.flatMap((p) => [p.spent, p.saved])) * rate;
+
+          if (!(max > 0)) {
+            chartModel = null;
+            chart.replaceChildren(emptyWithLink(`Nothing spent or saved ${rangeSpan()} yet.`));
+            return;
+          }
+
+          const { top, step } = niceScale(max);
+          const n = series.length;
+          const xAt = (i) => (n === 1 ? 50 : (i / (n - 1)) * 100);
+          const yAt = (valueMyr) => 100 - ((valueMyr * rate) / top) * 100;
+          const pts = (key) => series.map((p, i) => ({ x: round2(xAt(i)), y: round2(yAt(p[key])) }));
+          const spentPts = pts("spent");
+          const savedPts = pts("saved");
+          const partial = n > 1 && series[n - 1].partial;
+
+          const yAxis = el("div", "y-axis");
+          yAxis.setAttribute("aria-hidden", "true");
+          const plot = el("div", "plot");
+          for (let v = 0; v <= top + step / 2; v += step) {
+            const bottom = `${(v / top) * 100}%`;
+            const label = el("small", "num", FT.compact(v));
+            label.style.bottom = bottom;
+            const line = el("div", "grid-line");
+            line.style.bottom = bottom;
+            yAxis.append(label);
+            plot.append(line);
+          }
+
+          // viewBox 0–100 is stretched to the plot; strokes stay crisp
+          const svg = svgEl("svg", { class: "lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" });
+          const defs = svgEl("defs");
+          const gradient = svgEl("linearGradient", { id: "saved-fill", x1: "0", y1: "0", x2: "0", y2: "1" });
+          gradient.append(
+            svgEl("stop", { offset: "0", "stop-color": "#8fcf4a", "stop-opacity": "0.32" }),
+            svgEl("stop", { offset: "1", "stop-color": "#8fcf4a", "stop-opacity": "0" }),
+          );
+          defs.append(gradient);
+          svg.append(defs);
+          const last = savedPts[n - 1];
+          svg.append(svgEl("path", { class: "area", d: `${smoothPath(savedPts)}L${last.x} 100L${savedPts[0].x} 100Z` }));
+          [["spent", spentPts], ["saved", savedPts]].forEach(([key, list]) => {
+            const solid = partial ? list.slice(0, -1) : list;
+            const attrs = { class: key, "vector-effect": "non-scaling-stroke" };
+            if (solid.length > 1) svg.append(svgEl("path", { ...attrs, d: smoothPath(solid) }));
+            if (partial) svg.append(svgEl("path", { ...attrs, class: `${key} partial`, d: smoothPath(list.slice(-2)) }));
+          });
+          plot.append(svg);
+
+          const guide = el("div", "guide");
+          const dotSpent = el("span", "dot dot-spent");
+          const dotSaved = el("span", "dot dot-saved");
+          const tooltip = el("div", "tooltip");
+          tooltip.setAttribute("aria-hidden", "true");
+          plot.append(guide, dotSpent, dotSaved, tooltip);
+
+          plot.tabIndex = 0;
+          plot.setAttribute("role", "img");
+          plot.setAttribute(
+            "aria-label",
+            `Line chart of spent and saved, ${rangeSpan()}. Use the left and right arrow keys to read each point. Full figures are in the table that follows.`,
+          );
+
+          const xAxis = el("div", "x-axis");
+          xAxis.setAttribute("aria-hidden", "true");
+          series.forEach((p, i) => {
+            // "so far" lives in the tooltip and table; the dashed line marks it here
+            const label = el("small", "", p.label);
+            label.style.left = `${xAt(i)}%`;
+            xAxis.append(label);
+          });
+
+          // Same data as a table for screen readers
+          const table = el("table", "sr-only");
+          const head = el("thead");
+          const headRow = el("tr");
+          ["Period", "Spent", "Saved"].forEach((h) => {
+            const th = el("th", "", h);
+            th.scope = "col";
+            headRow.append(th);
+          });
+          head.append(headRow);
+          const body = el("tbody");
+          series.forEach((p) => {
+            const row = el("tr");
+            const th = el("th", "", p.partial ? `${p.label} so far` : p.label);
+            th.scope = "row";
+            row.append(th, el("td", "", money(p.spent)), el("td", "", money(p.saved)));
+            body.append(row);
+          });
+          table.append(el("caption", "", "Spent and saved"), head, body);
+
+          const area = el("div", "plot-area");
+          area.append(plot, xAxis);
+          chart.replaceChildren(yAxis, area, table);
+
+          chartModel = { series, spentPts, savedPts, guide, dotSpent, dotSaved, tooltip, xAxis };
+          if (state.activeIndex === null || state.activeIndex >= n) state.activeIndex = n - 1;
+          showPoint(state.activeIndex);
+
+          plot.addEventListener("pointermove", (event) => {
+            const rect = plot.getBoundingClientRect();
+            const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+            showPoint(Math.round(ratio * (n - 1)));
+          });
+          plot.addEventListener("pointerleave", () => showPoint(n - 1));
+          plot.addEventListener("keydown", (event) => {
+            const moves = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+            if (!(event.key in moves)) return;
+            event.preventDefault();
+            const next = Math.min(Math.max(state.activeIndex + moves[event.key], 0), n - 1);
+            showPoint(next);
+            const p = series[next];
+            $("chart-live").textContent = `${p.label}${p.partial ? " so far" : ""}: spent ${money(p.spent)}, saved ${money(p.saved)}`;
+          });
+        }
+
+        function showPoint(index) {
+          if (!chartModel) return;
+          const { series, spentPts, savedPts, guide, dotSpent, dotSaved, tooltip, xAxis } = chartModel;
+          state.activeIndex = index;
+          const p = series[index];
+          const x = spentPts[index].x;
+
+          guide.style.left = `${x}%`;
+          dotSpent.style.left = dotSaved.style.left = `${x}%`;
+          dotSpent.style.bottom = `${100 - spentPts[index].y}%`;
+          dotSaved.style.bottom = `${100 - savedPts[index].y}%`;
+
+          const rowFor = (kind, label, value) => {
+            const row = el("span", "tooltip-row num");
+            row.append(el("i", `swatch swatch-${kind}`), document.createTextNode(`${label} ${money(value)}`));
+            return row;
+          };
+          tooltip.replaceChildren(
+            el("small", "", p.partial ? `${p.label} so far` : p.label),
+            rowFor("spent", "Spent", p.spent),
+            rowFor("saved", "Saved", p.saved),
+          );
+          tooltip.style.left = `${x}%`;
+          tooltip.classList.toggle("flip", x > 60);
+          [...xAxis.children].forEach((label, i) => label.classList.toggle("is-active", i === index));
+        }
+
+        /* ---------- Ring chart ---------- */
+        function renderRing() {
+          const body = $("ring-body");
+          body.classList.toggle("is-budgets", state.ringView === "budgets");
+          $("ring-title").textContent = state.ringView === "budgets" ? `${FT.monthLong(TODAY.slice(0, 7))} budgets` : "Where your money went";
+          if (state.ringView === "budgets") {
+            renderBudgets(body);
+            return;
+          }
+          const totals = totalsFor(state.range);
+
+          if (totals.spent <= 0) {
+            body.replaceChildren(emptyWithLink(`No spending recorded ${rangeSpan()} yet.`));
+            return;
+          }
+
+          const sorted = Object.entries(totals.categories).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+          const slices = sorted.length <= 4
+            ? sorted.map(([name, value]) => ({ name, value }))
+            : sorted.slice(0, 3).map(([name, value]) => ({ name, value })).concat({
+                name: `Other: ${sorted.slice(3).map(([name]) => name.toLowerCase()).join(", ")}`,
+                value: round2(sum(sorted.slice(3), ([, v]) => v)),
+              });
+
+          const svg = svgEl("svg", { class: "ring", viewBox: "0 0 220 220", "aria-hidden": "true" });
+          const group = svgEl("g", { transform: "rotate(-90 110 110)" });
+          slices.forEach((slice, i) => {
+            const r = RING_RADII[i];
+            const circumference = 2 * Math.PI * r;
+            const length = (slice.value / totals.spent) * circumference;
+            group.append(svgEl("circle", { class: "track", cx: 110, cy: 110, r }));
+            const arc = svgEl("circle", { cx: 110, cy: 110, r, stroke: RING_COLORS[i], "stroke-dasharray": `0 ${circumference}` });
+            group.append(arc);
+            // Draw each arc in from zero on the next frame
+            requestAnimationFrame(() => arc.setAttribute("stroke-dasharray", `${Math.max(length, 0.01)} ${circumference}`));
+          });
+          svg.append(group);
+
+          const detail = el("div", "ring-detail");
+          const total = el("p", "ring-total");
+          const value = el("data", "num", money(totals.spent));
+          value.value = String(totals.spent);
+          total.append(el("small", "", `Total spent, ${rangeSpan()}`), value);
+
+          const legend = el("ul", "legend");
+          slices.forEach((slice, i) => {
+            const li = el("li");
+            const swatch = el("i", "swatch");
+            swatch.style.background = RING_COLORS[i];
+            const name = el("span", "legend-name", slice.name);
+            name.append(el("small", "num", money(slice.value)));
+            li.append(swatch, name, el("span", "legend-pct num", `${Math.round((slice.value / totals.spent) * 100)}%`));
+            legend.append(li);
+          });
+          detail.append(total, legend);
+          body.replaceChildren(svg, detail);
+        }
+
+        /* ---------- Budgets view (this month, view-only) ---------- */
+        function renderBudgets(body) {
+          const month = TODAY.slice(0, 7);
+          const planned = state.budgets[month] || {};
+          const names = FT.SPEND_CATEGORIES.filter((c) => Object.hasOwn(planned, c));
+          const manage = el("a", "card-link", names.length ? "Manage budgets" : "Set up budgets");
+          manage.href = "budgets.html";
+
+          if (names.length === 0) {
+            const box = el("div", "empty");
+            box.append(el("p", "", `No budgets for ${FT.monthLong(month)} yet.`), manage);
+            body.replaceChildren(box);
+            return;
+          }
+
+          const spent = {};
+          state.transactions
+            .filter((t) => t.type === "spent" && t.date.startsWith(month))
+            .forEach((t) => { spent[t.category] = round2((spent[t.category] || 0) + t.amount); });
+
+          const rows = names.map((c) => ({ name: c, planned: planned[c], used: spent[c] || 0 }));
+          const left = sum(rows, (r) => Math.max(round2(r.planned - r.used), 0));
+          const total = el("p", "ring-total");
+          const value = el("data", "num", money(left));
+          value.value = String(round2(left));
+          total.append(el("small", "", `Left of ${money(sum(rows, (r) => r.planned))} planned this month`), value);
+
+          const list = el("ul", "budget-list");
+          rows.forEach((r) => {
+            const diff = round2(r.planned - r.used);
+            let status = `${money(diff, true)} left`;
+            if (r.planned > 0 && diff === 0) status = "Used up";
+            else if (diff < 0) status = `${money(-diff, true)} over`;
+            else if (r.planned === 0) status = r.used > 0 ? `${money(r.used, true)} over` : "Empty";
+            const isOut = diff <= 0 && (r.planned > 0 || r.used > 0);
+
+            const li = el("li");
+            const top = el("div", "budget-top");
+            top.append(el("span", "", r.name), el("small", `num${isOut ? " warn" : ""}`, status));
+            const bar = el("div", "budget-bar");
+            bar.setAttribute("aria-hidden", "true");
+            const fill = el("span", isOut ? "is-out" : "");
+            fill.style.width = "0%";
+            const pct = r.planned > 0 ? Math.min(r.used / r.planned, 1) * 100 : r.used > 0 ? 100 : 0;
+            requestAnimationFrame(() => { fill.style.width = `${pct}%`; });
+            bar.append(fill);
+            li.append(top, bar);
+            list.append(li);
+          });
+          body.replaceChildren(total, list, manage);
+        }
+
+        /* ---------- Latest transactions (read-only) ---------- */
+        function renderTransactions() {
+          // Newest date first; on the same date, the one recorded later comes first
+          const latest = state.transactions
+            .map((t, index) => ({ t, index }))
+            .sort((a, b) => b.t.date.localeCompare(a.t.date) || b.index - a.index)
+            .slice(0, 6)
+            .map(({ t }) => t);
+          const wrap = $("tx-body");
+
+          if (latest.length === 0) {
+            wrap.replaceChildren(emptyWithLink("No transactions yet."));
+            return;
+          }
+
+          const table = el("table");
+          table.append(el("caption", "sr-only", "Latest transactions, newest first"));
+          const thead = el("thead");
+          const headRow = el("tr");
+          [["Description", ""], ["Date", "col-date"], ["Type", ""], ["Amount", ""]].forEach(([label, cls]) => {
+            const th = el("th", cls, label);
+            th.scope = "col";
+            headRow.append(th);
+          });
+          thead.append(headRow);
+
+          const tbody = el("tbody");
+          latest.forEach((t) => {
+            const type = TX_TYPES[t.type];
+            const row = el("tr");
+            const what = el("td", "", t.description);
+            what.append(el("small", "", t.category));
+            const kind = el("td");
+            kind.append(el("small", `chip ${type.chip}`.trim(), type.label));
+            row.append(what, el("td", "col-date", FT.dayMonth(t.date)), kind, el("td", `amount${type.sign > 0 ? " pos" : ""}`, FT.signedMoney(t)));
+            tbody.append(row);
+          });
+          table.append(thead, tbody);
+          wrap.replaceChildren(table);
+        }
+
+        /* ---------- Debts ---------- */
+        function renderDebts() {
+          FT.renderDebtSummary($("debts-body"), state.debts, state.transactions);
+        }
+
+        function renderAll() {
+          renderStats();
+          renderChart();
+          renderRing();
+          renderTransactions();
+          renderDebts();
+        }
+
+        /* ---------- Wire up ---------- */
+        $("range-group").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-range]");
+          if (!button || button.dataset.range === state.range) return;
+          state.range = button.dataset.range;
+          state.activeIndex = null;
+          $("range-group").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          renderStats();
+          renderChart();
+          renderRing();
+        });
+
+        $("ring-switch").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-view]");
+          if (!button || button.dataset.view === state.ringView) return;
+          state.ringView = button.dataset.view;
+          $("ring-switch").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          renderRing();
+        });
+
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("dashboard");
+          FT.initCurrencySelect($("currency"), renderAll);
+          renderRangeButtons();
+          const loaded = FT.loadTransactions();
+          const debts = FT.loadDebts();
+          const budgets = FT.loadBudgets();
+          state.transactions = loaded.list;
+          state.debts = debts.list;
+          state.budgets = budgets.budgets;
+          const warning = loaded.warning || debts.warning || budgets.warning;
+          if (warning) FT.showNotice(warning);
+          renderAll();
+          $("main").setAttribute("aria-busy", "false");
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("The dashboard couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>

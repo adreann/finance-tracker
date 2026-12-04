@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Track money owed to you and debts you owe, sorted by due date." />
+    <title>Debts | Finance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css" />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* ---------- Summary band ---------- */
+      .net {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1) calc(var(--u) * 2.4);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6);
+        border-radius: var(--radius);
+        background: var(--green-deep);
+        color: var(--on-green);
+      }
+      .net li {
+        display: flex;
+        flex-direction: column;
+      }
+      .net data { color: var(--on-dark); }
+      .net .overdue-pill {
+        margin-left: auto;
+        padding: calc(var(--u) * 0.4) calc(var(--u) * 1.1);
+        border-radius: var(--pill);
+        background: var(--lime);
+        color: var(--on-lime);
+        font-weight: 600;
+      }
+      .net .overdue-pill:not(.is-clear) { background: var(--danger-fill); color: #fff; }
+      .net .overdue-pill.is-clear { background: rgba(255, 255, 255, 0.12); color: var(--on-green); }
+
+      /* ---------- Layout ---------- */
+      .debt-layout {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--gap);
+      }
+      .timeline {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.6);
+      }
+      .balances { flex: 0 0 calc(var(--u) * 27); }
+
+      /* ---------- Due groups ---------- */
+      .due-group h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1);
+        padding-bottom: calc(var(--u) * 0.5);
+        border-bottom: var(--line-w) solid var(--line);
+      }
+      .due-group h2 > span:last-child { color: var(--muted); font-weight: 500; }
+      /* Overdue is the one place red is used: heading, row edge, text and chip */
+      .due-group.is-overdue h2 { color: var(--danger); }
+      .due-group.is-overdue .debt-row { box-shadow: inset calc(var(--u) * 0.25) 0 0 var(--danger-fill); padding-left: calc(var(--u) * 0.9); }
+      .late-chip { flex: 0 0 auto; white-space: nowrap; }
+
+      .debt-row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 0.4);
+        border-bottom: var(--line-w) solid var(--line-soft);
+      }
+      .debt-row .dir { flex: 0 0 calc(var(--u) * 7); }
+      .debt-name {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: calc(var(--u) * 0.2) calc(var(--u) * 0.4);
+        margin: 0 calc(var(--u) * -0.4);
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink);
+        font-weight: 500;
+        text-align: left;
+        overflow-wrap: anywhere;
+        transition: background-color 0.15s ease-out;
+      }
+      .debt-name:hover { background: var(--canvas); }
+      .debt-name small { color: var(--muted); font-weight: 400; }
+      .debt-name small.is-late { color: var(--danger); font-weight: 600; }
+      .debt-amt {
+        flex: 0 0 calc(var(--u) * 9);
+        text-align: right;
+        color: var(--ink);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .debt-row .btn { flex: 0 0 calc(var(--u) * 10); padding-inline: calc(var(--u) * 0.8); }
+
+      .hint { color: var(--muted); }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1279px) {
+        .debt-layout { flex-direction: column; align-items: stretch; }
+        .balances { flex: auto; }
+      }
+      @media (max-width: 640px) {
+        .net li { flex: 1 1 calc(50% - var(--u) * 1.2); }
+        .net .overdue-pill { margin-left: 0; }
+        .late-chip { display: none; } /* the red "days late" line under the name says it already */
+        .debt-row { flex-wrap: wrap; row-gap: calc(var(--u) * 0.5); }
+        .debt-name { flex: 1 1 60%; }
+        .debt-amt { flex-basis: auto; }
+        .debt-row .dir { order: 1; flex: none; }
+        .debt-row .btn { order: 2; flex: 1 1 auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" aria-busy="true">
+        <header class="top">
+          <h1>Debts</h1>
+          <div class="select-wrap">
+            <label class="sr-only" for="currency">Currency</label>
+            <select id="currency"></select>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add debt
+          </button>
+          <span class="avatar" aria-hidden="true">You</span>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <ul class="net" id="net" aria-label="Summary"></ul>
+
+        <div class="debt-layout">
+          <div class="timeline" id="timeline"></div>
+          <section class="card balances" aria-labelledby="balances-title">
+            <h2 id="balances-title">Balances</h2>
+            <div id="balances"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add / edit a debt -->
+    <dialog class="drawer" id="debt-dialog" aria-labelledby="debt-title">
+      <form class="drawer-form" id="debt-form" novalidate>
+        <div class="drawer-head">
+          <h2 id="debt-title">Add debt</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+
+        <fieldset class="field">
+          <legend>Who pays</legend>
+          <div class="type-options" id="direction-options"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="d-name">Name</label>
+          <input id="d-name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Aiman or Car loan"
+            aria-describedby="d-name-error" required />
+          <small class="field-error" id="d-name-error"></small>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="d-total" id="d-total-label">Total amount</label>
+            <input id="d-total" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"
+              aria-describedby="d-total-error" required />
+            <small class="field-error" id="d-total-error"></small>
+          </div>
+          <div class="field">
+            <label for="d-paid" id="d-paid-label">Already paid</label>
+            <input id="d-paid" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"
+              aria-describedby="d-paid-hint d-paid-error" />
+            <small class="hint" id="d-paid-hint">Before you started tracking it here</small>
+            <small class="field-error" id="d-paid-error"></small>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="d-due">Next due date</label>
+            <input id="d-due" type="date" min="2000-01-01" max="2099-12-31" aria-describedby="d-due-error" required />
+            <small class="field-error" id="d-due-error"></small>
+          </div>
+          <div class="field">
+            <label for="d-monthly" id="d-monthly-label">Monthly payment</label>
+            <input id="d-monthly" type="text" inputmode="decimal" autocomplete="off" placeholder="Optional"
+              aria-describedby="d-monthly-hint d-monthly-error" />
+            <small class="hint" id="d-monthly-hint">Leave empty for a one-off debt</small>
+            <small class="field-error" id="d-monthly-error"></small>
+          </div>
+        </div>
+
+        <p class="hint" id="d-recorded" hidden></p>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn btn-danger" id="delete-debt" hidden>Delete</button>
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-debt">Add debt</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Record a payment -->
+    <dialog class="drawer" id="pay-dialog" aria-labelledby="pay-title">
+      <form class="drawer-form" id="pay-form" novalidate>
+        <div class="drawer-head">
+          <h2 id="pay-title">Record payment</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <p id="pay-summary"></p>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="p-amount" id="p-amount-label">Amount</label>
+            <input id="p-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="p-amount-error" required />
+            <small class="field-error" id="p-amount-error"></small>
+          </div>
+          <div class="field">
+            <label for="p-date">Date</label>
+            <input id="p-date" type="date" aria-describedby="p-date-error" required />
+            <small class="field-error" id="p-date-error"></small>
+          </div>
+        </div>
+        <p class="hint">This is also added to your transactions.</p>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-pay">Record payment</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="toast-text"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+
+    <script src="finance/app.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el, icon, money, round2, sum, TODAY, TRACK_START, DEBT_DIRECTIONS, TX_TYPES } = FT;
+
+        const state = { debts: [], transactions: [], editingId: null, payingId: null };
+
+        /* ---------- Helpers ---------- */
+        const statusOf = (debt) => FT.debtStatus(debt, state.transactions);
+        const findDebt = (id) => state.debts.find((d) => d.id === id);
+
+        // Parse "1,234.50" typed in the shown currency; returns MYR or an error message
+        function parseAmount(text, { required, label }) {
+          const clean = text.trim().replace(/,/g, "");
+          if (!clean) return required ? { error: `Enter ${label}.` } : { value: 0 };
+          if (!/^\d+(\.\d{1,2})?$/.test(clean)) return { error: "Use a number with up to 2 decimal places, like 12.50." };
+          const shown = Number(clean);
+          if (shown > 10000000) return { error: "Enter an amount up to 10,000,000." };
+          return { value: round2(shown / FT.rate()), shown };
+        }
+
+        const toShown = (myr) => (myr ? round2(myr * FT.rate()).toFixed(2) : "");
+
+        function setFieldError(input, message) {
+          $(`${input.id}-error`).textContent = message;
+          if (message) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+        }
+
+        function persist() {
+          const debtsSaved = FT.saveDebts(state.debts);
+          const transactionsSaved = FT.saveTransactions(state.transactions);
+          if (!debtsSaved || !transactionsSaved) FT.showNotice("This browser blocked saving, so your changes will be gone after you reload.");
+        }
+
+        /* ---------- Summary band ---------- */
+        function renderSummary() {
+          const open = state.debts.map((d) => ({ debt: d, ...statusOf(d) })).filter((s) => s.left > 0);
+          const owedLeft = sum(open.filter((s) => s.debt.direction === "owedToMe"), (s) => s.left);
+          const oweLeft = sum(open.filter((s) => s.debt.direction === "iOwe"), (s) => s.left);
+          const in30 = FT.addDays(TODAY, 30);
+          const dueSoon = sum(open.filter((s) => s.debt.direction === "iOwe" && s.debt.due <= in30), (s) => s.dueAmount);
+          const overdue = open.filter((s) => s.debt.due < TODAY).length;
+
+          const items = [
+            ["Owed to me", owedLeft],
+            ["I owe", oweLeft],
+            ["I pay in the next 30 days", dueSoon],
+          ].map(([label, value]) => {
+            const li = el("li");
+            const data = el("data", "num", money(value, true));
+            data.value = String(round2(value));
+            li.append(el("small", "", label), data);
+            return li;
+          });
+          const pill = el("li", `overdue-pill${overdue ? "" : " is-clear"}`, overdue ? `${overdue} overdue` : "Nothing overdue");
+          $("net").replaceChildren(...items, pill);
+        }
+
+        /* ---------- Timeline ---------- */
+        function dueText(debt, status) {
+          if (status.left <= 0) return { text: "Paid off", late: false };
+          const repeat = debt.monthly ? `, monthly ${money(debt.monthly, true)}` : "";
+          if (status.late > 0) {
+            return { text: `Was due ${FT.dayMonth(debt.due)}, ${status.late} day${status.late === 1 ? "" : "s"} late${repeat}`, late: true };
+          }
+          if (debt.due === TODAY) return { text: `Due today${repeat}`, late: false };
+          return { text: `Due ${FT.dayMonth(debt.due)}${repeat}`, late: false };
+        }
+
+        function debtRow(debt) {
+          const status = statusOf(debt);
+          const direction = DEBT_DIRECTIONS[debt.direction];
+          const li = el("li", "debt-row");
+
+          const chip = el("small", `chip dir ${direction.tone}`.trim(), direction.chip);
+
+          const name = el("button", "debt-name", debt.name);
+          name.type = "button";
+          name.dataset.edit = debt.id;
+          const due = dueText(debt, status);
+          name.append(el("small", due.late ? "is-late" : "", due.text), el("span", "sr-only", ", edit"));
+
+          const shownAmount = status.left > 0 ? status.dueAmount : debt.total;
+          const amount = el("span", "debt-amt num", money(shownAmount));
+          if (debt.monthly && status.left > 0) amount.title = `${money(status.left)} left in total`;
+
+          li.append(chip, name);
+          if (due.late) li.append(el("small", "chip chip-danger late-chip", `${status.late} day${status.late === 1 ? "" : "s"} late`));
+          li.append(amount);
+          if (status.left > 0) {
+            const action = el("button", "btn btn-ghost", direction.action);
+            action.type = "button";
+            action.dataset.pay = debt.id;
+            action.setAttribute("aria-label", `${direction.action}: ${debt.name}`);
+            li.append(action);
+          }
+          return li;
+        }
+
+        function renderTimeline() {
+          const timeline = $("timeline");
+          if (state.debts.length === 0) {
+            const box = el("div", "empty");
+            const button = el("button", "btn btn-primary");
+            button.type = "button";
+            button.append(icon("i-plus"), document.createTextNode("Add debt"));
+            button.addEventListener("click", () => openDebtDrawer(null));
+            box.append(el("p", "", "No debts yet. Add money someone owes you, or a loan or card you're paying off."), button);
+            timeline.replaceChildren(box);
+            return;
+          }
+
+          const soon = FT.addDays(TODAY, 14);
+          const groups = [
+            { id: "overdue", title: "Overdue", test: (d, s) => s.left > 0 && d.due < TODAY },
+            { id: "soon", title: "Next 2 weeks", test: (d, s) => s.left > 0 && d.due >= TODAY && d.due <= soon },
+            { id: "later", title: "Later", test: (d, s) => s.left > 0 && d.due > soon },
+            { id: "paid", title: "Paid off", test: (d, s) => s.left <= 0 },
+          ];
+          const sorted = state.debts.slice().sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
+
+          const sections = groups
+            .map((group) => ({ group, items: sorted.filter((d) => group.test(d, statusOf(d))) }))
+            .filter(({ items }) => items.length > 0)
+            .map(({ group, items }) => {
+              const section = el("section", `due-group${group.id === "overdue" ? " is-overdue" : ""}`);
+              const headingId = `group-${group.id}`;
+              section.setAttribute("aria-labelledby", headingId);
+              const heading = el("h2", "", group.title);
+              heading.id = headingId;
+              heading.append(el("span", "", String(items.length)));
+              const list = el("ul");
+              list.append(...items.map(debtRow));
+              section.append(heading, list);
+              return section;
+            });
+          timeline.replaceChildren(...sections);
+        }
+
+        function renderAll() {
+          renderSummary();
+          renderTimeline();
+          FT.renderDebtSummary($("balances"), state.debts, state.transactions);
+        }
+
+        /* ---------- Drawer helpers ---------- */
+        let opener = null;
+        function openDrawer(dialog, focusEl) {
+          opener = document.activeElement;
+          dialog.showModal();
+          focusEl.focus();
+        }
+        function restoreFocus() {
+          const key = opener && opener.dataset ? opener.dataset.edit || opener.dataset.pay : null;
+          const again = key && document.querySelector(`[data-edit="${CSS.escape(key)}"], [data-pay="${CSS.escape(key)}"]`);
+          (again || (opener && document.contains(opener) ? opener : $("open-add"))).focus();
+        }
+        ["debt-dialog", "pay-dialog"].forEach((id) => {
+          const dialog = $(id);
+          dialog.addEventListener("close", restoreFocus);
+          dialog.addEventListener("click", (event) => {
+            if (event.target.closest("[data-close]") || event.target === dialog) dialog.close();
+          });
+        });
+
+        /* ---------- Add / edit debt ---------- */
+        const debtForm = $("debt-form");
+        const debtFields = { name: $("d-name"), total: $("d-total"), paid: $("d-paid"), due: $("d-due"), monthly: $("d-monthly") };
+
+        function buildDirectionOptions() {
+          const labels = { owedToMe: "They owe me", iOwe: "I owe" };
+          $("direction-options").replaceChildren(
+            ...Object.keys(DEBT_DIRECTIONS).map((direction) => {
+              const label = el("label", "type-option");
+              const input = el("input");
+              input.type = "radio";
+              input.name = "direction";
+              input.value = direction;
+              label.append(input, el("span", "", labels[direction]));
+              return label;
+            }),
+          );
+        }
+
+        function openDebtDrawer(id) {
+          const debt = id ? findDebt(id) : null;
+          state.editingId = debt ? debt.id : null;
+          debtForm.reset();
+          Object.values(debtFields).forEach((input) => setFieldError(input, ""));
+
+          const symbol = FT.currencySymbol();
+          $("debt-title").textContent = debt ? "Edit debt" : "Add debt";
+          $("submit-debt").textContent = debt ? "Save changes" : "Add debt";
+          $("delete-debt").hidden = !debt;
+          $("d-total-label").textContent = `Total amount (${symbol})`;
+          $("d-paid-label").textContent = `Already paid (${symbol})`;
+          $("d-monthly-label").textContent = `Monthly payment (${symbol})`;
+
+          debtForm.elements.direction.value = debt ? debt.direction : "owedToMe";
+          debtFields.name.value = debt ? debt.name : "";
+          debtFields.total.value = debt ? toShown(debt.total) : "";
+          debtFields.paid.value = debt ? toShown(debt.paidBefore) : "";
+          debtFields.due.value = debt ? debt.due : FT.addMonth(TODAY);
+          debtFields.monthly.value = debt ? toShown(debt.monthly) : "";
+
+          const recorded = debt ? statusOf(debt).payments : [];
+          $("d-recorded").hidden = recorded.length === 0;
+          $("d-recorded").textContent = recorded.length
+            ? `${recorded.length} payment${recorded.length === 1 ? "" : "s"} recorded here, ${money(sum(recorded, (t) => t.amount))} in total.`
+            : "";
+
+          openDrawer($("debt-dialog"), debtFields.name);
+        }
+
+        debtForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const existing = state.editingId ? findDebt(state.editingId) : null;
+          const errors = {};
+          const name = debtFields.name.value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+          if (!name) errors.name = "Enter who owes the money, or the loan's name.";
+          else if (name.length > 40) errors.name = "Keep the name to 40 characters or fewer.";
+
+          const total = parseAmount(debtFields.total.value, { required: true, label: "the total amount" });
+          const paid = parseAmount(debtFields.paid.value, { required: false });
+          const monthly = parseAmount(debtFields.monthly.value, { required: false });
+          if (total.error) errors.total = total.error;
+          else if (total.value <= 0) errors.total = "The total must be more than 0.";
+          if (paid.error) errors.paid = paid.error;
+          if (monthly.error) errors.monthly = monthly.error;
+
+          const recorded = existing ? sum(statusOf(existing).payments, (t) => t.amount) : 0;
+          if (!errors.total && !errors.paid && paid.value + recorded > total.value + 0.005) {
+            errors.paid = recorded
+              ? `Already paid plus the ${money(recorded)} recorded here can't be more than the total.`
+              : "Already paid can't be more than the total.";
+          }
+          if (!errors.total && !errors.monthly && monthly.value > total.value) errors.monthly = "The monthly payment can't be more than the total.";
+
+          const due = debtFields.due.value;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || due < "2000-01-01" || due > "2099-12-31") errors.due = "Pick the next due date.";
+
+          Object.entries(debtFields).forEach(([key, input]) => setFieldError(input, errors[key] || ""));
+          const firstInvalid = Object.keys(debtFields).find((key) => errors[key]);
+          if (firstInvalid) {
+            debtFields[firstInvalid].focus();
+            return;
+          }
+
+          // Keep exact stored values when a field wasn't changed (avoids currency rounding drift)
+          const keep = (key, field, input) => (existing && input.value.trim() === toShown(existing[key]) ? existing[key] : field.value);
+          const record = {
+            id: existing ? existing.id : FT.newId(),
+            direction: debtForm.elements.direction.value,
+            name,
+            total: keep("total", total, debtFields.total),
+            paidBefore: keep("paidBefore", paid, debtFields.paid),
+            due,
+            monthly: keep("monthly", monthly, debtFields.monthly),
+          };
+          if (!FT.isValidDebt(record)) {
+            setFieldError(debtFields.total, "This debt couldn't be saved. Check the amounts.");
+            debtFields.total.focus();
+            return;
+          }
+
+          if (existing) state.debts[state.debts.indexOf(existing)] = record;
+          else state.debts.push(record);
+          persist();
+          opener = { dataset: { edit: record.id } };
+          $("debt-dialog").close();
+          renderAll();
+          FT.showToast(existing ? "Changes saved" : "Debt added");
+        });
+
+        $("delete-debt").addEventListener("click", () => {
+          const index = state.debts.findIndex((d) => d.id === state.editingId);
+          if (index === -1) return;
+          const [removed] = state.debts.splice(index, 1);
+          persist();
+          opener = $("open-add");
+          $("debt-dialog").close();
+          renderAll();
+          FT.showToast("Debt deleted", {
+            label: "Undo",
+            onClick: () => {
+              state.debts.splice(Math.min(index, state.debts.length), 0, removed);
+              persist();
+              renderAll();
+              FT.showToast("Debt restored");
+            },
+          });
+        });
+
+        /* ---------- Record a payment ---------- */
+        const payForm = $("pay-form");
+        const payFields = { amount: $("p-amount"), date: $("p-date") };
+
+        function openPayDrawer(id) {
+          const debt = findDebt(id);
+          if (!debt) return;
+          const status = statusOf(debt);
+          const direction = DEBT_DIRECTIONS[debt.direction];
+          state.payingId = debt.id;
+          payForm.reset();
+          Object.values(payFields).forEach((input) => setFieldError(input, ""));
+
+          $("pay-title").textContent = `${direction.action}: ${debt.name}`;
+          $("submit-pay").textContent = direction.action;
+          $("pay-summary").textContent = `${money(status.left)} left of ${money(debt.total)}.`;
+          $("p-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+          payFields.amount.value = toShown(status.dueAmount);
+          payFields.date.min = TRACK_START;
+          payFields.date.max = TODAY;
+          payFields.date.value = TODAY;
+          openDrawer($("pay-dialog"), payFields.amount);
+        }
+
+        payForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const debt = findDebt(state.payingId);
+          if (!debt) return;
+          const status = statusOf(debt);
+          const errors = {};
+
+          const amount = parseAmount(payFields.amount.value, { required: true, label: "an amount" });
+          if (amount.error) errors.amount = amount.error;
+          else if (amount.value < 0.01) errors.amount = "Enter an amount of at least 0.01.";
+          else if (amount.value > status.left + 0.005) errors.amount = `That's more than the ${money(status.left)} left.`;
+
+          const date = payFields.date.value;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < TRACK_START || date > TODAY) {
+            errors.date = `Pick a date from ${FT.dayMonth(TRACK_START)} to ${FT.dayMonth(TODAY)}.`;
+          }
+
+          Object.entries(payFields).forEach(([key, input]) => setFieldError(input, errors[key] || ""));
+          const firstInvalid = Object.keys(payFields).find((key) => errors[key]);
+          if (firstInvalid) {
+            payFields[firstInvalid].focus();
+            return;
+          }
+
+          // Paying the exact amount left settles it, without rounding leftovers
+          const paidMyr = Math.abs(amount.value - status.left) < 0.01 ? status.left : amount.value;
+          const type = DEBT_DIRECTIONS[debt.direction].txType;
+          const payment = {
+            id: FT.newId(),
+            date,
+            description: debt.direction === "owedToMe" ? `${debt.name} paid you back` : `${debt.name} payment`.slice(0, 60),
+            type,
+            amount: paidMyr,
+            category: TX_TYPES[type].category,
+            debtId: debt.id,
+          };
+          if (!FT.isValidTransaction(payment)) {
+            setFieldError(payFields.amount, "This payment couldn't be saved. Check the amount and date.");
+            return;
+          }
+
+          const previousDue = debt.due;
+          state.transactions.push(payment);
+          // A monthly debt moves on to next month's due date
+          if (debt.monthly && statusOf(debt).left > 0) debt.due = FT.addMonth(debt.due);
+          persist();
+          opener = { dataset: { pay: debt.id } };
+          $("pay-dialog").close();
+          renderAll();
+          FT.showToast(statusOf(debt).left > 0 ? "Payment recorded" : `${debt.name} is paid off`, {
+            label: "Undo",
+            onClick: () => {
+              state.transactions = state.transactions.filter((t) => t.id !== payment.id);
+              debt.due = previousDue;
+              persist();
+              renderAll();
+              FT.showToast("Payment removed");
+            },
+          });
+        });
+
+        [...Object.values(debtFields), ...Object.values(payFields)].forEach((input) =>
+          input.addEventListener("input", () => setFieldError(input, "")),
+        );
+
+        /* ---------- Wire up ---------- */
+        $("timeline").addEventListener("click", (event) => {
+          const edit = event.target.closest("[data-edit]");
+          const pay = event.target.closest("[data-pay]");
+          if (pay) openPayDrawer(pay.dataset.pay);
+          else if (edit) openDebtDrawer(edit.dataset.edit);
+        });
+        $("open-add").addEventListener("click", () => openDebtDrawer(null));
+
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("debts");
+          FT.initToast();
+          FT.initCurrencySelect($("currency"), renderAll);
+          buildDirectionOptions();
+
+          const debts = FT.loadDebts();
+          const transactions = FT.loadTransactions();
+          state.debts = debts.list;
+          state.transactions = transactions.list;
+          const warning = debts.warning || transactions.warning;
+          if (warning) FT.showNotice(warning);
+
+          renderAll();
+          $("main").setAttribute("aria-busy", "false");
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("Debts couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>

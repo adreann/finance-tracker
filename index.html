@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Finance Tracker: take control of your money</title>
+    <meta
+      name="description"
+      content="Finance Tracker helps you record expenses, manage budgets, review your monthly spending and scan receipts, all in one place."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* =========================================================
+         Design tokens
+         --u is the spacing unit: 1vw on desktop, bigger on tablet
+         and phone (see the media queries at the bottom), so every
+         gap and padding scales up together on small screens.
+         ========================================================= */
+      :root {
+        --ink: #141414;
+        --text: #5f6360;
+        --muted: #6e716f;
+        --line: #e8e8e5;
+        --surface: #ffffff;
+        --soft: #f6f6f4;
+        --dark: #1d1d1d;
+        --green-deep: #1f4d36;
+        --warn: #b5560f;
+        --ok: #1f7a4f;
+        --accent-text: #1f4d36;
+        --inverse: #1d1d1d; /* dark fills with light text: logo mark, chips */
+        --on-inverse: #fff;
+        --header-bg: rgba(255, 255, 255, 0.88);
+        --tab-line: rgba(20, 20, 20, 0.1);
+        --divider: #d9d9d5;
+        --glass-top: rgba(255, 255, 255, 0.35);
+        --glass-mid: rgba(255, 255, 255, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.7);
+        --focus: #1f4d36;
+        color-scheme: light;
+
+        --u: 1vw;
+        --gutter: 4.7vw;
+        --line-w: calc(var(--u) * 0.07);
+        --sheet-pad: calc(var(--u) * 2.4);
+
+        /* Type scale (the only place font sizes are defined) */
+        --fs-xs: 0.78vw;
+        --fs-sm: 0.95vw;
+        --fs-base: 1.1vw;
+        --fs-lead: 1.45vw;
+        --fs-display: 4.4vw;
+        --fs-h1: 5.2vw;
+        --fs-h2: 2.9vw;
+        --fs-h3: 1.6vw;
+        --fs-h4: 1.3vw;
+        --fs-h5: 1.1vw;
+        --fs-h6: 0.95vw;
+      }
+
+      /* Dark theme: same "ft-theme" setting as the app (finance/theme.js) */
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --ink: #eef1ec;
+        --text: #b8beb9;
+        --muted: #9ba29d;
+        --line: #313833;
+        --surface: #141816;
+        --soft: #1f2421;
+        --warn: #f0a66b;
+        --ok: #7fd19a;
+        --accent-text: #b5e38a;
+        --inverse: #eef1ec;
+        --on-inverse: #141414;
+        --header-bg: rgba(20, 24, 22, 0.88);
+        --tab-line: rgba(255, 255, 255, 0.12);
+        --divider: #313833;
+        --glass-top: rgba(31, 36, 33, 0.35);
+        --glass-mid: rgba(31, 36, 33, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.08);
+        --focus: #c3ec78;
+      }
+      /* The dark button would vanish on a dark page, so it turns lime */
+      :root[data-theme="dark"] .btn-dark {
+        color: #141414;
+        background: linear-gradient(180deg, #d4f28f, #b5e06a);
+      }
+      :root[data-theme="dark"] .btn-dark:hover {
+        background: linear-gradient(180deg, #c3ec78, #a3d457);
+      }
+      :root[data-motion="reduce"] { scroll-behavior: auto; }
+      :root[data-motion="reduce"] *,
+      :root[data-motion="reduce"] *::before,
+      :root[data-motion="reduce"] *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: "Poppins", "Segoe UI", Arial, sans-serif;
+        font-size: var(--fs-base);
+        line-height: 1.6;
+        color: var(--text);
+        background: var(--surface);
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6 {
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--ink);
+      }
+
+      h1 {
+        font-size: var(--fs-h1);
+        line-height: 1.05;
+      }
+
+      h2 {
+        font-size: var(--fs-h2);
+      }
+
+      h3 {
+        font-size: var(--fs-h3);
+      }
+
+      h4 {
+        font-size: var(--fs-h4);
+      }
+
+      h5 {
+        font-size: var(--fs-h5);
+      }
+
+      h6 {
+        font-size: var(--fs-h6);
+      }
+
+      a {
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: calc(var(--u) * 0.15) solid var(--focus);
+        outline-offset: calc(var(--u) * 0.2);
+        border-radius: calc(var(--u) * 0.3);
+      }
+
+      .icon {
+        width: calc(var(--u) * 1.15);
+        height: calc(var(--u) * 1.15);
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 0.07vw;
+        height: 0.07vw;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .skip-link {
+        position: absolute;
+        top: calc(var(--u) * 0.8);
+        left: var(--gutter);
+        z-index: 50;
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
+        color: var(--on-inverse);
+        background: var(--inverse);
+        border-radius: 50vw;
+        transform: translateY(-300%);
+      }
+
+      .skip-link:focus {
+        transform: none;
+      }
+
+      section[id] {
+        scroll-margin-top: calc(var(--u) * 5);
+      }
+
+      /* ===== Buttons ===== */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 1) calc(var(--u) * 2.1);
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+        border: var(--line-w) solid transparent;
+        border-radius: 50vw;
+        transition:
+          background 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .btn-sm {
+        padding: calc(var(--u) * 0.65) calc(var(--u) * 1.4);
+        font-size: var(--fs-sm);
+      }
+
+      .btn-dark {
+        color: #fff;
+        background: linear-gradient(180deg, #3b3b3b, #1b1b1b);
+        box-shadow:
+          inset 0 calc(var(--u) * 0.07) 0 rgba(255, 255, 255, 0.2),
+          0 calc(var(--u) * 0.5) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.22);
+      }
+
+      .btn-dark:hover {
+        background: linear-gradient(180deg, #2a2a2a, #0d0d0d);
+      }
+
+      .btn-light {
+        color: var(--ink);
+        background: var(--surface);
+        border-color: var(--line);
+      }
+
+      .btn-light:hover {
+        background: var(--soft);
+      }
+
+
+
+      /* ===== Header / navbar ===== */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--header-bg);
+        backdrop-filter: blur(calc(var(--u) * 1));
+      }
+
+      .navbar {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 2);
+        padding: calc(var(--u) * 1.1) var(--gutter);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+        font-size: var(--fs-h5);
+        font-weight: 600;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .logo-text { white-space: nowrap; }
+
+      .logo-mark {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: calc(var(--u) * 2.2);
+        height: calc(var(--u) * 2.2);
+        color: var(--on-inverse);
+        background: var(--inverse);
+        border-radius: calc(var(--u) * 0.6);
+      }
+
+      .nav-panel {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: calc(var(--u) * 2);
+      }
+
+      .nav-links {
+        display: flex;
+        gap: calc(var(--u) * 2.2);
+        margin-inline: auto;
+        list-style: none;
+      }
+
+      .nav-links a,
+      .nav-login {
+        color: var(--text);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .nav-links a:hover,
+      .nav-login:hover {
+        color: var(--ink);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.6);
+      }
+
+      .currency-select {
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.8);
+        font: inherit;
+        font-size: var(--fs-sm);
+        color: var(--ink);
+        background: var(--soft);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50vw;
+        cursor: pointer;
+      }
+
+      .nav-toggle {
+        display: none;
+        align-items: center;
+        gap: calc(var(--u) * 0.5);
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
+        font: inherit;
+        font-size: var(--fs-sm);
+        color: var(--ink);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50vw;
+        cursor: pointer;
+      }
+
+      /* Light / dark switch in the header */
+      .theme-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        color: var(--ink);
+        background: var(--soft);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      .theme-toggle:hover { border-color: var(--muted); }
+      .theme-toggle .icon-sun { display: none; }
+      :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+      :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+      /* ===== Privacy / Terms pop-up cards ===== */
+      .legal {
+        width: min(92vw, calc(var(--u) * 46));
+        max-height: min(86vh, calc(var(--u) * 52));
+        margin: auto;
+        padding: 0;
+        color: var(--text);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: calc(var(--u) * 1.6);
+        box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+      }
+      .legal[open] {
+        display: flex;
+        flex-direction: column;
+        animation: legal-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .legal::backdrop {
+        background: rgba(10, 12, 11, 0.45);
+        backdrop-filter: blur(calc(var(--u) * 0.3));
+      }
+      @keyframes legal-in {
+        from { opacity: 0; transform: translateY(calc(var(--u) * 1.2)) scale(0.98); }
+      }
+      .legal-head {
+        display: flex;
+        align-items: flex-start;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 2) calc(var(--u) * 2.2) calc(var(--u) * 1.2);
+        border-bottom: var(--line-w) solid var(--line);
+      }
+      .legal-head div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.3);
+      }
+      .legal-head p { color: var(--muted); }
+      .legal-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        color: var(--ink);
+        background: var(--soft);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      .legal-close:hover { border-color: var(--muted); }
+      .legal-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.4);
+        padding: calc(var(--u) * 1.6) calc(var(--u) * 2.2);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .legal-body section {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+      }
+      .legal-body ul {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.4);
+        padding-left: calc(var(--u) * 1.3);
+      }
+      .legal-body li::marker { color: var(--ok); }
+      .legal-body strong { color: var(--ink); font-weight: 600; }
+      .legal-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2);
+        border-top: var(--line-w) solid var(--line);
+        background: var(--soft);
+      }
+      .legal-foot p { color: var(--muted); }
+
+      /* ===== Hero ===== */
+      .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: calc(var(--u) * 1.8);
+        padding: calc(var(--u) * 5) var(--gutter) calc(var(--u) * 3.5);
+      }
+
+
+
+      .hero h1 {
+        max-width: calc(var(--u) * 58);
+      }
+
+      .hero-lead {
+        max-width: calc(var(--u) * 46);
+        font-size: var(--fs-lead);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        margin-top: calc(var(--u) * 0.8);
+      }
+
+      /* Three short promises under the buttons */
+      .hero-points {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1) calc(var(--u) * 3);
+        margin-top: calc(var(--u) * 1.4);
+        padding-top: calc(var(--u) * 1.6);
+        list-style: none;
+        border-top: var(--line-w) solid var(--line);
+      }
+
+      .hero-point {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.5);
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .hero-point .icon {
+        color: var(--ok);
+      }
+
+      .tone-warn {
+        color: var(--warn) !important;
+      }
+
+      .tone-ok {
+        color: var(--ok) !important;
+      }
+
+      /* ===== Product preview (tabs + app window) ===== */
+      .product {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 2.4);
+        padding: calc(var(--u) * 2) var(--gutter) calc(var(--u) * 6);
+        overflow: clip;
+      }
+
+
+
+
+
+
+      .tabs {
+        display: flex;
+        gap: calc(var(--u) * 1.2);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .tab {
+        position: relative;
+        flex: 1 1 0;
+        min-width: calc(var(--u) * 12);
+        padding: 0 0 calc(var(--u) * 0.9);
+        font: inherit;
+        font-weight: 500;
+        line-height: 1.3;
+        text-align: left;
+        color: var(--muted);
+        background: none;
+        border: none;
+        border-bottom: calc(var(--u) * 0.2) solid var(--tab-line);
+        cursor: pointer;
+      }
+
+      .tab:hover,
+      .tab[aria-selected="true"] {
+        color: var(--ink);
+      }
+
+      .tab[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        bottom: calc(var(--u) * -0.2);
+        left: 0;
+        width: calc(var(--u) * 4);
+        height: calc(var(--u) * 0.2);
+        background: var(--ink);
+      }
+
+      /* Scroll slider (finance/motion.js adds .is-scrubbed on wide screens): each tab's
+         line is a progress bar that fills as you scroll through its slide */
+      .tabs.is-scrubbed .tab::after {
+        content: "";
+        position: absolute;
+        bottom: calc(var(--u) * -0.2);
+        left: 0;
+        width: calc(var(--progress, 0) * 100%);
+        height: calc(var(--u) * 0.2);
+        background: var(--ink);
+      }
+
+      .app-window {
+        display: flex;
+        gap: calc(var(--u) * 1.6);
+        padding: calc(var(--u) * 1.6);
+        background: linear-gradient(
+          180deg,
+          var(--glass-top) 0%,
+          var(--glass-mid) 25%,
+          var(--surface) 65%
+        );
+        border: var(--line-w) solid var(--glass-border);
+        border-radius: calc(var(--u) * 1.8);
+        box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 5)
+          rgba(31, 77, 54, 0.14);
+        backdrop-filter: blur(calc(var(--u) * 1.5));
+      }
+
+      .app-sidebar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        width: calc(var(--u) * 3.6);
+        padding: calc(var(--u) * 0.6);
+        color: #b4b8b5;
+        background: var(--dark);
+        border-radius: 50vw;
+      }
+
+      .app-sidebar-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: calc(var(--u) * 2.4);
+        height: calc(var(--u) * 2.4);
+        border-radius: 50%;
+      }
+
+      /* Same active circle as the app's collapsed sidebar */
+      .app-sidebar-icon.is-active {
+        color: #141414;
+        background: #fff;
+      }
+
+      .app-sidebar-spacer {
+        flex: 1;
+      }
+
+      .app-main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.6);
+        min-width: 0;
+      }
+
+      .app-toolbar {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.4);
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.9);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink);
+        background: var(--surface);
+        border-radius: 50vw;
+        box-shadow: 0 calc(var(--u) * 0.1) calc(var(--u) * 0.3)
+          rgba(0, 0, 0, 0.08);
+      }
+
+      .chip[hidden] {
+        display: none;
+      }
+
+      .chip-primary {
+        color: #fff;
+        background: var(--green-deep);
+      }
+
+      .toolbar-title {
+        font-size: var(--fs-h4);
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .toolbar-spacer {
+        flex: 1;
+      }
+
+      .avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: calc(var(--u) * 2.8);
+        height: calc(var(--u) * 2.8);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, #2f7a45, var(--green-deep));
+        border-radius: 50%;
+      }
+
+      .sheet {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.8);
+        width: 100%;
+        max-width: calc(var(--u) * 52);
+        margin-inline: auto;
+        padding: var(--sheet-pad);
+        background: var(--surface);
+        border-radius: calc(var(--u) * 1);
+        box-shadow: 0 calc(var(--u) * 0.3) calc(var(--u) * 1.6)
+          rgba(0, 0, 0, 0.06);
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .sheet-title {
+        font-size: var(--fs-h2);
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--ink);
+      }
+
+      .sheet-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1.6) calc(var(--u) * 2.5);
+      }
+
+      .sheet-meta div {
+        display: flex;
+        flex: 1 1 calc(var(--u) * 10);
+        flex-direction: column;
+        gap: calc(var(--u) * 0.3);
+        padding-bottom: calc(var(--u) * 0.6);
+        border-bottom: var(--line-w) solid var(--line);
+      }
+
+      .sheet-meta dt,
+      .sheet-table th {
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: calc(var(--u) * 0.05);
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .sheet-meta dd {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .sheet-table-wrap {
+        margin-inline: calc(var(--sheet-pad) * -1);
+        overflow-x: auto;
+      }
+
+      .sheet-table {
+        width: 100%;
+        font-size: var(--fs-sm);
+        border-collapse: collapse;
+      }
+
+      .sheet-table th,
+      .sheet-table td {
+        padding: calc(var(--u) * 0.8) calc(var(--u) * 1);
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .sheet-table th {
+        background: var(--soft);
+      }
+
+      .sheet-table td {
+        color: var(--ink);
+        border-bottom: var(--line-w) solid var(--line);
+      }
+
+      .sheet-table th:first-child,
+      .sheet-table td:first-child {
+        padding-left: var(--sheet-pad);
+      }
+
+      .sheet-table th:last-child,
+      .sheet-table td:last-child {
+        padding-right: var(--sheet-pad);
+      }
+
+      .sheet-table .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sheet-table tfoot td {
+        font-weight: 600;
+        border-bottom: none;
+      }
+
+      .sheet-empty {
+        color: var(--muted) !important;
+        text-align: center !important;
+      }
+
+      /* ===== Features (the 4 workflow steps) ===== */
+      .features {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 3.5);
+        padding: calc(var(--u) * 6) var(--gutter) calc(var(--u) * 7);
+        background: var(--soft);
+      }
+
+      .features-header {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1);
+        max-width: calc(var(--u) * 52);
+      }
+
+
+      .feature-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 3);
+        list-style: none;
+      }
+
+      .feature {
+        display: flex;
+        flex: 1 1 calc(var(--u) * 17);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: calc(var(--u) * 0.8);
+        padding-top: calc(var(--u) * 1.2);
+        border-top: var(--line-w) solid var(--divider);
+      }
+
+      .feature-link {
+        margin-top: auto;
+        padding-top: calc(var(--u) * 0.4);
+        font-weight: 500;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .feature-link:hover {
+        text-decoration: underline;
+      }
+
+      .feature-link.is-soon {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      /* Laptop widths: keep the small text steps at 11px or more */
+      @media (max-width: 1440px) {
+        :root {
+          --fs-xs: 0.9vw;
+          --fs-sm: 1.02vw;
+        }
+      }
+
+      @media (max-width: 1200px) {
+        :root {
+          --fs-xs: 1.08vw;
+          --fs-sm: 1.2vw;
+        }
+      }
+
+      /* ===== Tablet ===== */
+      @media (max-width: 1024px) {
+        :root {
+          --u: 1.45vw;
+          --gutter: 5vw;
+          --fs-xs: 1.3vw;
+          --fs-sm: 1.5vw;
+          --fs-base: 1.55vw;
+          --fs-lead: 1.95vw;
+          --fs-display: 6.2vw;
+          --fs-h1: 7.2vw;
+          --fs-h2: 4.3vw;
+          --fs-h3: 2.3vw;
+          --fs-h4: 1.85vw;
+          --fs-h5: 1.55vw;
+          --fs-h6: 1.3vw;
+        }
+
+        .feature {
+          flex-basis: 40vw;
+        }
+      }
+
+      /* Tablet portrait: small text steps grow as the screen narrows */
+      @media (max-width: 850px) {
+        :root {
+          --fs-xs: 1.75vw;
+          --fs-sm: 2vw;
+          --fs-base: 2.1vw;
+          --fs-lead: 2.5vw;
+          --fs-h5: 2.1vw;
+          --fs-h6: 1.9vw;
+        }
+      }
+
+      /* ===== Collapsed menu (tablet portrait and phone) ===== */
+      @media (max-width: 900px) {
+        .logo {
+          margin-right: auto;
+        }
+
+        .nav-toggle {
+          display: flex;
+        }
+
+        .nav-panel {
+          display: none;
+          position: absolute;
+          top: 100%;
+          right: 0;
+          left: 0;
+          flex-direction: column;
+          align-items: stretch;
+          gap: calc(var(--u) * 2);
+          padding: calc(var(--u) * 1.5) var(--gutter) calc(var(--u) * 2.5);
+          background: var(--surface);
+          border-bottom: var(--line-w) solid var(--line);
+        }
+
+        .site-header.is-open .nav-panel {
+          display: flex;
+        }
+
+        .nav-links {
+          flex-direction: column;
+          gap: calc(var(--u) * 1.4);
+          margin: 0;
+        }
+
+        .nav-actions {
+          justify-content: space-between;
+        }
+      }
+
+      /* ===== Phone ===== */
+      @media (max-width: 640px) {
+        :root {
+          --u: 2.6vw;
+          --gutter: 5.3vw;
+          --sheet-pad: calc(var(--u) * 1.4);
+          --fs-xs: 3.1vw;
+          --fs-sm: 3.4vw;
+          --fs-base: 3.9vw;
+          --fs-lead: 4.4vw;
+          --fs-display: 10vw;
+          --fs-h1: 10.5vw;
+          --fs-h2: 7.4vw;
+          --fs-h3: 5.3vw;
+          --fs-h4: 4.6vw;
+          --fs-h5: 4.1vw;
+          --fs-h6: 3.6vw;
+        }
+
+
+
+        .hero-actions {
+          flex-direction: column;
+          align-items: stretch;
+          width: 100%;
+        }
+
+        .hero-points {
+          flex-direction: column;
+          width: 100%;
+        }
+
+        .tab {
+          flex: 0 0 auto;
+          min-width: calc(var(--u) * 11);
+        }
+
+        .app-window {
+          padding: calc(var(--u) * 0.8);
+        }
+
+        .app-sidebar,
+        .chip-optional {
+          display: none;
+        }
+
+        .feature {
+          flex-basis: 100%;
+        }
+
+        .legal {
+          width: 100%;
+          max-width: 100%;
+          max-height: 92vh;
+          margin: auto 0 0;
+          border-radius: calc(var(--u) * 3) calc(var(--u) * 3) 0 0;
+        }
+        .legal-head,
+        .legal-body,
+        .legal-foot { padding-inline: var(--gutter); }
+        .legal-foot .btn { flex: 1; }
+      }
+
+      /* Small phones: the logo mark alone, like the app pages, so the
+         theme switch, Open Demo and Menu fit on one line */
+      @media (max-width: 480px) {
+        .navbar { gap: calc(var(--u) * 1.4); }
+        .logo-text {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        :root:not([data-motion="full"]) * {
+          transition: none !important;
+        }
+      }
+      /* ===== Motion (finance/motion.js) ===== */
+      html.ft-intro body {
+        opacity: 0;
+      }
+
+      .split-mask {
+        display: inline-block;
+        overflow: clip;
+        vertical-align: top;
+        padding-bottom: calc(var(--u) * 0.4);
+        margin-bottom: calc(var(--u) * -0.4);
+      }
+
+      .split-mask > span {
+        display: inline-block;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Icon sprite: each icon is drawn once and reused with <use> -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24">
+        <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />
+      </symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <path
+          d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 0 2-3h11"
+        />
+        <circle cx="16.5" cy="13.5" r="1" />
+      </symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24">
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"
+        />
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M19 12H5M11 6l-6 6 6 6" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6" />
+        <path d="m20 20-4-4" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8 12 3 3 5-6" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v8M8 12h8" />
+      </symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24">
+        <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
+      </symbol>
+      <symbol id="i-dashboard" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+      </symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
+      </symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 1 0 9 9h-9ZM15 3.5A8.5 8.5 0 0 1 20.5 9H15Z" />
+      </symbol>
+      <symbol id="i-handshake" viewBox="0 0 24 24">
+        <circle cx="8" cy="8" r="3" /><circle cx="16.5" cy="9.5" r="2.5" />
+        <path d="M2.5 19.5a5.5 5.5 0 0 1 11 0M14 15.2a4.5 4.5 0 0 1 7.5 3.3" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" />
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24">
+        <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="navbar" aria-label="Main">
+        <a href="#top" class="logo">
+          <span class="logo-mark"
+            ><svg class="icon"><use href="#i-home" /></svg
+          ></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+
+        <div class="nav-panel" id="nav-panel">
+          <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#privacy" data-legal="privacy" aria-haspopup="dialog">Privacy</a></li>
+            <li><a href="#terms" data-legal="terms" aria-haspopup="dialog">Terms</a></li>
+          </ul>
+        </div>
+
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Dark mode">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
+        </button>
+
+        <!-- Hidden until online accounts are ready; .nav-login styles are kept.
+        <a href="login.html" class="nav-login">Log in</a> -->
+        <a href="dashboard.html" class="btn btn-dark btn-sm">Open Dashboard</a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          aria-expanded="false"
+          aria-controls="nav-panel"
+        >
+          Menu
+        </button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <h1>Take control of your money, one step at a time.</h1>
+
+        <p class="hero-lead">
+          Track your expenses, manage your budgets and understand your spending
+          habits, all in one simple, organized space.
+        </p>
+
+        <div class="hero-actions">
+          <a href="dashboard.html" class="btn btn-dark">
+            Get started for free
+            <svg class="icon"><use href="#i-arrow-right" /></svg>
+          </a>
+          <a href="#features" class="btn btn-light">Explore features</a>
+        </div>
+
+        <ul class="hero-points">
+          <li class="hero-point">
+            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+            No account needed
+          </li>
+          <li class="hero-point">
+            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+            Saved on your own device
+          </li>
+          <li class="hero-point">
+            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+            Free to use
+          </li>
+        </ul>
+      </section>
+
+      <section class="product" id="how-it-works" aria-label="Product preview">
+        <!-- Tabs are rendered from workflowSteps -->
+        <div class="tabs" role="tablist" aria-label="Workflow steps"></div>
+
+        <div class="app-window">
+          <!-- Mirrors the app's collapsed sidebar; rendered from appPages -->
+          <div class="app-sidebar" aria-hidden="true"></div>
+
+          <div class="app-main">
+            <!-- Decorative app toolbar (not interactive) -->
+            <div class="app-toolbar" aria-hidden="true">
+              <span class="toolbar-title"></span>
+              <span class="toolbar-spacer"></span>
+              <span class="chip chip-optional">
+                MYR
+                <svg class="icon"><use href="#i-chevron" /></svg>
+              </span>
+              <span class="chip chip-primary">
+                <svg class="icon"><use href="#i-plus" /></svg>
+                <span class="toolbar-action"></span>
+              </span>
+              <span class="avatar">You</span>
+            </div>
+
+            <div class="sheet" id="product-panel" role="tabpanel"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features" id="features" aria-labelledby="features-title">
+        <header class="features-header">
+          <h2 id="features-title">Built around how you actually spend</h2>
+          <p>
+            Instead of disconnected finance apps, notes, and messy receipts,
+            Finance Tracker links every step cleanly.
+          </p>
+        </header>
+
+        <!-- Feature columns are rendered from workflowSteps -->
+        <ul class="feature-list"></ul>
+      </section>
+    </main>
+
+    <!-- Privacy and Terms pop-up cards (opened from the header links) -->
+    <dialog class="legal" id="legal-privacy" aria-labelledby="privacy-title" aria-describedby="privacy-summary">
+      <header class="legal-head">
+        <div>
+          <h3 id="privacy-title">Privacy</h3>
+          <p id="privacy-summary">Your money data stays on your device. Here's exactly what that means.</p>
+        </div>
+        <button type="button" class="legal-close" data-close aria-label="Close privacy">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div class="legal-body">
+        <section>
+          <h4>What's stored</h4>
+          <ul>
+            <li>Your transactions, debts, budgets and settings (currency, theme, name) are saved in this browser's local storage, on this device only.</li>
+            <li>There are no accounts and no server yet. Nothing you enter is sent to us or anyone else.</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Online accounts: coming soon</h4>
+          <p>We're building optional accounts that save your data to an online server, so you can use it on more than one device. Until they launch, everything stays on this device. Before accounts go live, this page will be updated to explain what's stored online and how it's protected.</p>
+        </section>
+        <section>
+          <h4>What we don't do</h4>
+          <ul>
+            <li>No analytics, tracking pixels or ads.</li>
+            <li>No cookies are set by Finance Tracker.</li>
+            <li>Your data is never sold or shared, because we never receive it.</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Other services</h4>
+          <p>The Poppins font is loaded from <strong>Google Fonts</strong>. Like any website request, Google can see your IP address and browser when the font downloads. The animation library (GSAP) loads from <strong>jsDelivr</strong> in the same way. No finance data is included in either request.</p>
+        </section>
+        <section>
+          <h4>You're in control</h4>
+          <ul>
+            <li>Download a backup or reset to sample data any time in <strong>Settings → Your data</strong>.</li>
+            <li>Clearing this browser's site data deletes everything, so download a backup first.</li>
+            <li>Anyone who uses this device and browser can open your data. Use your device's lock screen to keep it private.</li>
+          </ul>
+        </section>
+      </div>
+      <footer class="legal-foot">
+        <p>Last updated 3 December 2026</p>
+        <button type="button" class="btn btn-dark btn-sm" data-close>Got it</button>
+      </footer>
+    </dialog>
+
+    <dialog class="legal" id="legal-terms" aria-labelledby="terms-title" aria-describedby="terms-summary">
+      <header class="legal-head">
+        <div>
+          <h3 id="terms-title">Terms</h3>
+          <p id="terms-summary">The short version: it's a free portfolio project, so use it as a helpful tool, not as financial advice.</p>
+        </div>
+        <button type="button" class="legal-close" data-close aria-label="Close terms">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div class="legal-body">
+        <section>
+          <h4>Using Finance Tracker</h4>
+          <ul>
+            <li>Finance Tracker is a free portfolio project, provided as is, without warranties of any kind.</li>
+            <li>Some features described on this page, such as receipt scanning, are still being built.</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Not financial advice</h4>
+          <p>Totals, budgets, reviews and verdicts like "Good" or "Bad" are simple calculations to help you reflect. They aren't financial, tax or investment advice.</p>
+        </section>
+        <section>
+          <h4>Numbers and currencies</h4>
+          <ul>
+            <li>Amounts are stored in MYR. USD, EUR and GBP use fixed demo rates, not live exchange rates.</li>
+            <li>Check important figures against your bank statements.</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Your data, your responsibility</h4>
+          <p>Your data lives only in your browser, so we can't recover it if it's lost. Keep your own backups from <strong>Settings → Your data</strong>.</p>
+        </section>
+        <section>
+          <h4>Changes</h4>
+          <p>These terms may change as the project grows. The date below shows the latest version.</p>
+        </section>
+      </div>
+      <footer class="legal-foot">
+        <p>Last updated 3 December 2026</p>
+        <button type="button" class="btn btn-dark btn-sm" data-close>Got it</button>
+      </footer>
+    </dialog>
+
+    <script>
+      /* ------------------------------------------------------------
+         Data: one array drives the tabs, the app preview, the sidebar
+         icons and the feature columns.
+         Cell formats: "text" | 12 | { money: 12.5 } | { text, tone }
+         ------------------------------------------------------------ */
+      // The app's own pages, in sidebar order (same as finance/app.js NAV)
+      const appPages = [
+        { id: "dashboard", label: "Dashboard", icon: "i-dashboard" },
+        { id: "transactions", label: "Transactions", icon: "i-swap" },
+        { id: "budgets", label: "Budgets", icon: "i-pie" },
+        { id: "debts", label: "Debts", icon: "i-handshake" },
+        { id: "review", label: "Monthly review", icon: "i-calendar" },
+        { id: "settings", label: "Settings", icon: "i-settings" },
+      ];
+
+      const workflowSteps = [
+        {
+          short: "Budgets",
+          title: "Budgets & Transactions",
+          text: "Track income and expenses across Individual or Household scope with monthly category budgets and CSV export.",
+          linkLabel: "Manage budgets",
+          href: "budgets.html",
+          page: "budgets",
+          action: "New envelope",
+          icon: "i-wallet",
+          sheet: {
+            ref: "December 2026",
+            title: "Budget",
+            meta: [
+              ["Scope", "Household"],
+              ["Month", "December 2026"],
+              ["Export", "CSV ready"],
+            ],
+            columns: [
+              { label: "Category" },
+              { label: "Budget", num: true },
+              { label: "Spent", num: true },
+              { label: "Left", num: true },
+            ],
+            rows: [
+              ["Groceries", { money: 500 }, { money: 312.4 }, { money: 187.6 }],
+              ["Dining out", { money: 200 }, { money: 148.9 }, { money: 51.1 }],
+              ["Utilities", { money: 350 }, { money: 290 }, { money: 60 }],
+              ["Transport", { money: 250 }, { money: 96.5 }, { money: 153.5 }],
+            ],
+            total: [
+              "Total",
+              { money: 1300 },
+              { money: 847.8 },
+              { money: 452.2 },
+            ],
+          },
+        },
+        {
+          short: "Record",
+          title: "Record Transactions",
+          text: "Log income and expenses in seconds with a category, date and note, then search or filter any entry later.",
+          linkLabel: "Add a transaction",
+          href: "transactions.html",
+          page: "transactions",
+          action: "Add transaction",
+          icon: "i-plus",
+          sheet: {
+            ref: "December 2026",
+            title: "Transactions",
+            meta: [
+              ["Month", "December 2026"],
+              ["Income", { money: 4200, tone: "ok" }],
+              ["Expenses", { money: 1263.9 }],
+            ],
+            columns: [
+              { label: "Date" },
+              { label: "Description" },
+              { label: "Category" },
+              { label: "Amount", num: true },
+            ],
+            rows: [
+              ["Dec 1", "Salary", "Income", { money: 4200, tone: "ok" }],
+              ["Dec 1", "Rent", "Housing", { money: -1200 }],
+              ["Dec 2", "Corner Fresh Market", "Groceries", { money: -45.4 }],
+              ["Dec 3", "E-hailing ride", "Transport", { money: -18.5 }],
+            ],
+            total: ["", "Net this month", "", { money: 2936.1 }],
+          },
+        },
+        {
+          short: "Review",
+          title: "Review Monthly Record",
+          text: "See where your money went each month with category totals and a clear comparison against last month.",
+          linkLabel: "Review this month",
+          href: "monthly-review.html",
+          page: "review",
+          action: null, // the review page has no add button
+          icon: "i-chart",
+          sheet: {
+            ref: "November 2026",
+            title: "Monthly review",
+            meta: [
+              ["Month", "November 2026"],
+              ["Saved", { money: 1938.3, tone: "ok" }],
+              ["Top category", "Housing"],
+            ],
+            columns: [
+              { label: "Category" },
+              { label: "This month", num: true },
+              { label: "Last month", num: true },
+              { label: "Change", num: true },
+            ],
+            rows: [
+              ["Housing", { money: 1200 }, { money: 1200 }, "0%"],
+              ["Groceries", { money: 612.3 }, { money: 655 }, { text: "−6.5%", tone: "ok" }],
+              ["Dining out", { money: 238.9 }, { money: 182 }, { text: "+31.3%", tone: "warn" }],
+              ["Transport", { money: 210.5 }, { money: 198 }, { text: "+6.3%", tone: "warn" }],
+            ],
+            total: ["Total spent", { money: 2261.7 }, { money: 2235 }, "+1.2%"],
+          },
+        },
+        {
+          short: "Receipts",
+          title: "Scan a Receipt",
+          text: "Snap a receipt and it fills in the merchant, date, total and items. You check and fix each field before saving.",
+          linkLabel: "Coming soon",
+          href: null, // not built yet
+          page: "transactions",
+          action: "Scan receipt",
+          icon: "i-receipt",
+          sheet: {
+            ref: "Draft, not saved yet",
+            title: "Receipt",
+            meta: [
+              ["Merchant", "Corner Fresh Market"],
+              ["Date", "Dec 2, 2026"],
+              ["Status", { text: "Review first", tone: "ok" }],
+            ],
+            columns: [
+              { label: "Line item" },
+              { label: "Qty", num: true },
+              { label: "Price", num: true },
+              { label: "Amount", num: true },
+            ],
+            rows: [
+              ["Bananas 1kg", 1, { money: 6.5 }, { money: 6.5 }],
+              ["Greek yogurt", 2, { money: 8.9 }, { money: 17.8 }],
+              ["Wholemeal bread", 1, { money: 5.2 }, { money: 5.2 }],
+              ["Cooking oil 2L", 1, { money: 15.9 }, { money: 15.9 }],
+            ],
+            total: ["Total", "", "", { money: 45.4 }],
+          },
+        },
+      ];
+
+      // Demo conversion rates from MYR (not live exchange rates)
+      const CURRENCIES = {
+        MYR: { rate: 1, locale: "en-MY" },
+        USD: { rate: 0.24, locale: "en-US" },
+        EUR: { rate: 0.2, locale: "en-IE" },
+        GBP: { rate: 0.18, locale: "en-GB" },
+      };
+      const CURRENCY_KEY = "ft-currency";
+
+      const state = { step: 0, currency: loadCurrency() };
+
+      /* ---------- Helpers ---------- */
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        // textContent (never innerHTML) keeps all text safe from XSS
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function icon(id) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "icon");
+        const use = document.createElementNS(ns, "use");
+        use.setAttribute("href", `#${id}`);
+        svg.append(use);
+        return svg;
+      }
+
+      function loadCurrency() {
+        try {
+          const saved = localStorage.getItem(CURRENCY_KEY);
+          return Object.hasOwn(CURRENCIES, saved || "") ? saved : "MYR";
+        } catch {
+          return "MYR"; // storage blocked (private mode, file://, etc.)
+        }
+      }
+
+      function saveCurrency(code) {
+        try {
+          localStorage.setItem(CURRENCY_KEY, code);
+        } catch {
+          /* not saved; the page still works */
+        }
+      }
+
+      function formatMoney(amountInMyr) {
+        const { rate, locale } = CURRENCIES[state.currency];
+        return new Intl.NumberFormat(locale, {
+          style: "currency",
+          currency: state.currency,
+        }).format(amountInMyr * rate);
+      }
+
+      function cellText(cell) {
+        if (cell && typeof cell === "object") {
+          return "money" in cell ? formatMoney(cell.money) : cell.text;
+        }
+        return String(cell);
+      }
+
+      function toneClass(cell) {
+        return cell && cell.tone ? `tone-${cell.tone}` : "";
+      }
+
+      /* ---------- Rendering ---------- */
+      const tabList = document.querySelector(".tabs");
+      const panel = document.getElementById("product-panel");
+      const sidebar = document.querySelector(".app-sidebar");
+      const toolbarTitle = document.querySelector(".toolbar-title");
+      const toolbarAction = document.querySelector(".toolbar-action");
+      const featureList = document.querySelector(".feature-list");
+
+      function renderTabs() {
+        const tabs = workflowSteps.map((step, index) => {
+          const tab = el("button", "tab", step.title);
+          tab.type = "button";
+          tab.id = `tab-${index}`;
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("aria-controls", "product-panel");
+          tab.addEventListener("click", () => selectStep(index));
+          return tab;
+        });
+        tabList.replaceChildren(...tabs);
+
+        // Arrow keys move between tabs (standard tab pattern)
+        tabList.addEventListener("keydown", (event) => {
+          const moves = { ArrowRight: 1, ArrowLeft: -1 };
+          if (!(event.key in moves)) return;
+          const count = workflowSteps.length;
+          const next = (state.step + moves[event.key] + count) % count;
+          selectStep(next);
+          tabList.children[next].focus();
+        });
+      }
+
+      function renderSidebar() {
+        const items = appPages.map((page) => {
+          const item = el("span", "app-sidebar-icon");
+          item.dataset.page = page.id;
+          item.append(icon(page.icon));
+          return item;
+        });
+        // Settings sits at the bottom of the rail, as in the app
+        items.splice(-1, 0, el("span", "app-sidebar-spacer"));
+        sidebar.replaceChildren(...items);
+      }
+
+      function renderSheet() {
+        const { sheet } = workflowSteps[state.step];
+
+        const head = el("div", "sheet-head");
+        head.append(
+          icon(workflowSteps[state.step].icon),
+          el("span", "", sheet.ref),
+        );
+
+        const meta = el("dl", "sheet-meta");
+        sheet.meta.forEach(([label, value]) => {
+          const item = el("div");
+          const dd = el("dd", toneClass(value), cellText(value));
+          item.append(el("dt", "", label), dd);
+          meta.append(item);
+        });
+
+        const table = el("table", "sheet-table");
+        const headRow = el("tr");
+        sheet.columns.forEach((col) => {
+          const th = el("th", col.num ? "num" : "", col.label);
+          th.scope = "col";
+          headRow.append(th);
+        });
+        const thead = el("thead");
+        thead.append(headRow);
+
+        const body = el("tbody");
+        if (sheet.rows.length === 0) {
+          const emptyRow = el("tr");
+          const empty = el("td", "sheet-empty", "Nothing here yet.");
+          empty.colSpan = sheet.columns.length;
+          emptyRow.append(empty);
+          body.append(emptyRow);
+        }
+        sheet.rows.forEach((row) => body.append(renderRow(row, sheet.columns)));
+        table.append(thead, body);
+
+        if (sheet.total) {
+          const tfoot = el("tfoot");
+          tfoot.append(renderRow(sheet.total, sheet.columns));
+          table.append(tfoot);
+        }
+
+        const tableWrap = el("div", "sheet-table-wrap");
+        tableWrap.append(table);
+
+        panel.replaceChildren(
+          head,
+          el("p", "sheet-title", sheet.title),
+          meta,
+          tableWrap,
+        );
+      }
+
+      function renderRow(row, columns) {
+        const tr = el("tr");
+        row.forEach((cell, i) => {
+          const classes = [columns[i].num ? "num" : "", toneClass(cell)];
+          tr.append(el("td", classes.join(" ").trim(), cellText(cell)));
+        });
+        return tr;
+      }
+
+      function renderFeatures() {
+        const items = workflowSteps.map((step) => {
+          const item = el("li", "feature");
+          // Built features open their real page; unbuilt ones say so plainly
+          const link = step.href
+            ? el("a", "feature-link", step.linkLabel)
+            : el("p", "feature-link is-soon", step.linkLabel);
+          if (step.href) link.href = step.href;
+
+          item.append(
+            el("h3", "", step.title),
+            el("p", "", step.text),
+            link,
+          );
+          return item;
+        });
+        featureList.replaceChildren(...items);
+      }
+
+      function updateMoney() {
+        document.querySelectorAll("[data-money]").forEach((node) => {
+          node.textContent = formatMoney(Number(node.dataset.money));
+        });
+      }
+
+      /* ---------- State changes ---------- */
+      function selectStep(index) {
+        state.step = index;
+
+        [...tabList.children].forEach((tab, i) => {
+          const active = i === index;
+          tab.setAttribute("aria-selected", String(active));
+          tab.tabIndex = active ? 0 : -1;
+        });
+        const step = workflowSteps[index];
+        const page = appPages.find((item) => item.id === step.page);
+        sidebar.querySelectorAll("[data-page]").forEach((item) => {
+          item.classList.toggle("is-active", item.dataset.page === step.page);
+        });
+
+        panel.setAttribute("aria-labelledby", `tab-${index}`);
+        toolbarTitle.textContent = page.label;
+        toolbarAction.textContent = step.action ?? "";
+        toolbarAction.parentElement.hidden = !step.action;
+        renderSheet();
+      }
+
+      function setupCurrency() {
+        const select = document.getElementById("currency-select");
+        if (!select) return; // the header currency picker is not on the page
+        select.value = state.currency;
+        select.addEventListener("change", () => {
+          if (!(select.value in CURRENCIES)) return;
+          state.currency = select.value;
+          saveCurrency(state.currency);
+          updateMoney();
+          renderSheet();
+        });
+      }
+
+      function setupMobileMenu() {
+        const header = document.querySelector(".site-header");
+        const toggle = document.querySelector(".nav-toggle");
+
+        function setOpen(open) {
+          header.classList.toggle("is-open", open);
+          toggle.setAttribute("aria-expanded", String(open));
+          toggle.textContent = open ? "Close" : "Menu";
+        }
+
+        toggle.addEventListener("click", () =>
+          setOpen(!header.classList.contains("is-open")),
+        );
+        // Close after choosing a link, or on Escape
+        header
+          .querySelectorAll(".nav-panel a")
+          .forEach((link) =>
+            link.addEventListener("click", () => setOpen(false)),
+          );
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") setOpen(false);
+        });
+      }
+
+      // Light / dark switch. Saves the same "ft-theme" setting the app's Settings page uses.
+      function setupThemeToggle() {
+        const button = document.getElementById("theme-toggle");
+        const sync = () => {
+          const dark = document.documentElement.dataset.theme === "dark";
+          button.setAttribute("aria-pressed", String(dark));
+        };
+        button.addEventListener("click", () => {
+          const dark = document.documentElement.dataset.theme !== "dark";
+          let saved = false;
+          try {
+            localStorage.setItem("ft-theme", dark ? "dark" : "light");
+            saved = true;
+          } catch {
+            /* storage blocked: switch for this visit only */
+          }
+          if (saved && window.FTTheme) window.FTTheme.apply();
+          else document.documentElement.dataset.theme = dark ? "dark" : "light";
+          sync();
+        });
+        window.addEventListener("storage", sync);
+        if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", sync);
+        sync();
+      }
+
+      // Privacy / Terms pop-up cards: native <dialog> gives focus trapping and Escape for free
+      function setupLegal() {
+        const dialogs = {
+          privacy: document.getElementById("legal-privacy"),
+          terms: document.getElementById("legal-terms"),
+        };
+        let opener = null;
+
+        function open(name, trigger) {
+          const dialog = dialogs[name];
+          if (!dialog || dialog.open) return;
+          Object.values(dialogs).forEach((d) => d.open && d.close());
+          opener = trigger || null;
+          dialog.showModal();
+          dialog.querySelector(".legal-body").scrollTop = 0;
+          history.replaceState(null, "", `#${name}`);
+        }
+
+        document.querySelectorAll("[data-legal]").forEach((link) =>
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            open(link.dataset.legal, link);
+          }),
+        );
+
+        Object.values(dialogs).forEach((dialog) => {
+          dialog.addEventListener("click", (event) => {
+            // Close buttons, or a click on the dimmed backdrop outside the card
+            if (event.target.closest("[data-close]") || event.target === dialog) dialog.close();
+          });
+          dialog.addEventListener("close", () => {
+            history.replaceState(null, "", location.pathname + location.search);
+            const back = opener && opener.offsetParent !== null ? opener : document.querySelector(".nav-toggle:not([hidden])") || document.body;
+            if (back && back.focus) back.focus();
+            opener = null;
+          });
+        });
+
+        // Shared links like index.html#privacy open the card straight away
+        const fromHash = location.hash.slice(1);
+        if (Object.hasOwn(dialogs, fromHash)) open(fromHash);
+      }
+
+      /* ---------- Start ---------- */
+      setupThemeToggle();
+      setupLegal();
+      renderTabs();
+      renderSidebar();
+      renderFeatures();
+      setupCurrency();
+      setupMobileMenu();
+      updateMoney();
+      selectStep(0);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>

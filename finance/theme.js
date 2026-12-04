@@ -1,0 +1,44 @@
+/* Applies the saved theme, motion and sidebar settings before the page paints, so dark
+   mode never flashes white. Loaded in <head> of every app page.
+   Exposes window.FTTheme.apply() for the Settings page. */
+window.FTTheme = (() => {
+  "use strict";
+  const THEMES = ["light", "dark", "system"];
+  const root = document.documentElement;
+  const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function read(key) {
+    try {
+      return localStorage.getItem(key) || "";
+    } catch {
+      return ""; // storage blocked: use the defaults
+    }
+  }
+
+  function apply() {
+    const saved = read("ft-theme");
+    const theme = THEMES.includes(saved) ? saved : "light";
+    const dark = theme === "dark" || (theme === "system" && Boolean(darkQuery && darkQuery.matches));
+    root.dataset.theme = dark ? "dark" : "light";
+    // "reduce" or "full" overrides the device setting; empty follows the device
+    const motion = read("ft-motion");
+    if (motion === "reduce" || motion === "full") root.dataset.motion = motion;
+    else delete root.dataset.motion;
+    if (read("ft-sidebar") === "collapsed") root.dataset.sidebar = "collapsed";
+    else delete root.dataset.sidebar;
+  }
+
+  // "Match device" follows the system setting while the page is open
+  if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", apply);
+  // Keep other open tabs in step when Settings changes
+  window.addEventListener("storage", (event) => {
+    if (event.key === "ft-theme" || event.key === "ft-motion" || event.key === "ft-sidebar" || event.key === null) apply();
+  });
+
+  apply();
+  // Hidden until finance/motion.js has set up the entrance (it removes this class);
+  // the timeout keeps the page from staying hidden if a script fails to load.
+  root.classList.add("ft-intro");
+  setTimeout(() => root.classList.remove("ft-intro"), 1500);
+  return { THEMES, apply };
+})();

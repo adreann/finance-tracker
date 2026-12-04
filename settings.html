@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Your name, currency, theme and data backups in Finance Tracker." />
+    <title>Settings | Finance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css" />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* ---------- Tabs + panel ---------- */
+      .settings {
+        display: flex;
+        align-items: flex-start;
+        gap: calc(var(--u) * 2);
+      }
+      .tabs {
+        flex: 0 0 calc(var(--u) * 13);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.3);
+      }
+      .tabs button {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.7);
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 1);
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        font-weight: 500;
+        text-align: left;
+        white-space: nowrap;
+        transition: background-color 0.15s ease-out, color 0.15s ease-out;
+      }
+      .tabs button:hover { background: var(--hover); color: var(--ink); }
+      .tabs button[aria-selected="true"] { background: var(--canvas); color: var(--ink); }
+
+      .panel {
+        flex: 1;
+        min-width: 0;
+        max-width: calc(var(--u) * 52);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1);
+      }
+      .panel[hidden] { display: none; }
+      .panel > p { color: var(--muted); }
+
+      /* One setting: what it is on the left, the control on the right */
+      .setting {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.4);
+        padding: calc(var(--u) * 1.1) calc(var(--u) * 1.3);
+        border: var(--line-w) solid var(--line);
+        border-radius: var(--radius);
+      }
+      .setting-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.15);
+      }
+      .setting-text label, .setting-text h3 { color: var(--ink); font-weight: 500; }
+      .setting-text small { color: var(--muted); }
+      .setting.is-danger { border-color: var(--warn-soft); background: var(--warn-bg); }
+      .setting .field-error:empty { display: none; }
+      .setting form { display: flex; gap: calc(var(--u) * 0.5); }
+      .setting input[type="text"] { width: calc(var(--u) * 14); }
+      .setting .type-options { flex: 0 0 auto; padding-top: 0; }
+      .setting .type-option { flex: 0 0 auto; }
+      .setting .type-option span { padding-inline: calc(var(--u) * 1); }
+
+      /* On/off switch (a checkbox with role="switch") */
+      .switch {
+        appearance: none;
+        flex: none;
+        position: relative;
+        width: calc(var(--u) * 3);
+        height: calc(var(--u) * 1.7);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: var(--pill);
+        background: var(--sage);
+        cursor: pointer;
+        transition: background-color 0.2s ease-out;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: calc(var(--u) * 0.25);
+        left: calc(var(--u) * 0.25);
+        width: calc(var(--u) * 1.2);
+        height: calc(var(--u) * 1.2);
+        border-radius: 50%;
+        background: var(--on-dark);
+        transition: transform 0.2s var(--ease-out);
+      }
+      .switch:checked { background: var(--green-deep); }
+      .switch:checked::after { transform: translateX(calc(var(--u) * 1.3)); }
+
+      /* Data counts */
+      .counts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.8);
+      }
+      .counts li {
+        flex: 1 1 calc(25% - var(--u) * 0.6);
+        display: flex;
+        flex-direction: column;
+        padding: calc(var(--u) * 1) calc(var(--u) * 1.2);
+        border-radius: var(--radius);
+        background: var(--canvas);
+      }
+      .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+      .about { display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); }
+      .about a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--lime); }
+
+      /* Confirm dialog */
+      .confirm {
+        width: min(92vw, calc(var(--u) * 34));
+        padding: calc(var(--u) * 1.6);
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--white);
+        color: var(--text);
+        box-shadow: var(--shadow);
+      }
+      .confirm::backdrop { background: rgba(10, 12, 11, 0.45); }
+      .confirm form { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+      .confirm .drawer-actions { justify-content: flex-end; }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 900px) {
+        .settings { flex-direction: column; align-items: stretch; }
+        .tabs { flex: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+        .panel { max-width: none; }
+      }
+      @media (max-width: 640px) {
+        .setting { flex-direction: column; align-items: stretch; }
+        .setting form { flex-wrap: wrap; }
+        .setting input[type="text"] { flex: 1; width: auto; }
+        .setting .type-option { flex: 1; }
+        .setting > .btn { align-self: flex-start; }
+        .setting .switch { align-self: flex-start; }
+        .counts li { flex-basis: calc(50% - var(--u) * 0.4); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" aria-busy="true">
+        <header class="top">
+          <h1>Settings</h1>
+          <span class="avatar" aria-hidden="true">You</span>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <div class="settings">
+          <div class="tabs" id="tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical"></div>
+
+          <!-- General -->
+          <section class="panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general" tabindex="0">
+            <h2>General</h2>
+            <div class="setting">
+              <div class="setting-text">
+                <label for="name">Your name</label>
+                <small id="name-hint">Shown as initials on the avatar. Leave it empty to show "You".</small>
+                <small class="field-error" id="name-error"></small>
+              </div>
+              <form id="name-form" novalidate>
+                <input id="name" type="text" maxlength="30" autocomplete="given-name" aria-describedby="name-hint name-error" />
+                <button type="submit" class="btn btn-ghost">Save</button>
+              </form>
+            </div>
+            <div class="setting">
+              <div class="setting-text">
+                <label for="currency">Currency</label>
+                <small>Amounts are stored in MYR and converted with demo rates, not live ones.</small>
+              </div>
+              <select id="currency"></select>
+            </div>
+            <div class="setting">
+              <div class="setting-text">
+                <h3>Quick tour</h3>
+                <small id="tour-hint">A short walk through each page, the same one shown on your first visit.</small>
+              </div>
+              <button type="button" class="btn btn-ghost" id="show-tour" aria-describedby="tour-hint">Show tour</button>
+            </div>
+          </section>
+
+          <!-- Appearance -->
+          <section class="panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance" tabindex="0" hidden>
+            <h2>Appearance</h2>
+            <div class="setting">
+              <div class="setting-text">
+                <h3 id="theme-label">Theme</h3>
+                <small id="theme-hint">Match device follows your computer or phone's light or dark setting.</small>
+              </div>
+              <div class="type-options" id="theme-options" role="radiogroup" aria-labelledby="theme-label" aria-describedby="theme-hint"></div>
+            </div>
+            <div class="setting">
+              <div class="setting-text">
+                <h3 id="motion-label">Animations</h3>
+                <small id="motion-hint">Off calms page, chart, envelope and drawer animations to short fades.</small>
+              </div>
+              <div class="type-options" id="motion-options" role="radiogroup" aria-labelledby="motion-label" aria-describedby="motion-hint"></div>
+            </div>
+          </section>
+
+          <!-- Your data -->
+          <section class="panel" id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
+            <h2>Your data</h2>
+            <p>Everything is stored only in this browser. Nothing is sent to a server, so download a backup before you clear your browser or switch devices.</p>
+            <ul class="counts" id="counts" aria-label="What's stored"></ul>
+            <div class="setting">
+              <div class="setting-text">
+                <h3>Download a backup</h3>
+                <small id="backup-hint"></small>
+              </div>
+              <button type="button" class="btn btn-ghost" id="download">Download backup</button>
+            </div>
+            <div class="setting">
+              <div class="setting-text">
+                <h3>Restore from a backup</h3>
+                <small>Replaces what's in this browser with the file's contents. You can undo it right after.</small>
+                <small class="field-error" id="restore-error" role="alert"></small>
+              </div>
+              <label class="btn btn-ghost" for="restore-file">Choose file…</label>
+              <input class="file-input" id="restore-file" type="file" accept=".json,application/json" />
+            </div>
+            <div class="setting is-danger">
+              <div class="setting-text">
+                <h3>Start over with sample data</h3>
+                <small>Deletes your transactions, debts and budgets in this browser. Download a backup first.</small>
+              </div>
+              <button type="button" class="btn btn-danger" id="reset">Reset to sample data</button>
+            </div>
+          </section>
+
+          <!-- About -->
+          <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
+            <h2>About</h2>
+            <div class="about">
+              <p>Finance Tracker is a portfolio project: a private, local-first way to track spending, savings, budgets and debts.</p>
+              <p>Your data never leaves this browser. There are no accounts, no tracking and no server.</p>
+              <p>Exchange rates are fixed demo values. The sample data starts on 1 November 2026.</p>
+              <p><a href="index.html">Back to the Finance Tracker home page</a></p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Confirm restore / reset -->
+    <dialog class="confirm" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="drawer-actions">
+          <button type="submit" class="btn btn-ghost" value="cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="confirm-ok" value="ok"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="toast-text"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+
+    <script src="finance/app.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el } = FT;
+
+        const TABS = [
+          { id: "general", label: "General", icon: "i-settings" },
+          { id: "appearance", label: "Appearance", icon: "i-pie" },
+          { id: "data", label: "Your data", icon: "i-card" },
+          { id: "about", label: "About", icon: "i-alert" },
+        ];
+        const THEME_LABELS = { light: "Light", dark: "Dark", system: "Match device" };
+        // Saved value -> label. "" follows the device's reduce-motion setting.
+        const MOTION_LABELS = { "": "Match device", full: "On", reduce: "Off" };
+        const deviceReduces = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const state = { transactions: [], debts: [], budgets: {} };
+
+        function loadData() {
+          const transactions = FT.loadTransactions();
+          const debts = FT.loadDebts();
+          const budgets = FT.loadBudgets();
+          state.transactions = transactions.list;
+          state.debts = debts.list;
+          state.budgets = budgets.budgets;
+          return transactions.warning || debts.warning || budgets.warning;
+        }
+        const snapshot = () => JSON.parse(JSON.stringify(state));
+        const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+        function useCurrency(code) {
+          if (!Object.hasOwn(FT.CURRENCIES, code)) return;
+          FT.settings.currency = code;
+          $("currency").value = code;
+          try { localStorage.setItem("ft-currency", code); } catch { /* not saved; the page still works */ }
+        }
+
+        /* ---------- Tabs ---------- */
+        function renderTabs() {
+          $("tabs").replaceChildren(
+            ...TABS.map((tab) => {
+              const button = el("button");
+              button.type = "button";
+              button.id = `tab-${tab.id}`;
+              button.dataset.tab = tab.id;
+              button.setAttribute("role", "tab");
+              button.setAttribute("aria-controls", `panel-${tab.id}`);
+              button.append(FT.icon(tab.icon), el("span", "", tab.label));
+              return button;
+            }),
+          );
+        }
+
+        function selectTab(id, focus) {
+          const known = TABS.some((t) => t.id === id) ? id : "general";
+          TABS.forEach((tab) => {
+            const button = $(`tab-${tab.id}`);
+            const on = tab.id === known;
+            button.setAttribute("aria-selected", String(on));
+            button.tabIndex = on ? 0 : -1;
+            $(`panel-${tab.id}`).hidden = !on;
+          });
+          if (focus) $(`tab-${known}`).focus();
+          history.replaceState(null, "", `#${known}`);
+          if (known === "data") renderData();
+        }
+
+        $("tabs").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-tab]");
+          if (button) selectTab(button.dataset.tab);
+        });
+        // Arrow keys move between tabs (WAI-ARIA tabs pattern)
+        $("tabs").addEventListener("keydown", (event) => {
+          const index = TABS.findIndex((t) => t.id === document.activeElement.dataset.tab);
+          if (index < 0) return;
+          const moves = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+          let next = null;
+          if (event.key in moves) next = (index + moves[event.key] + TABS.length) % TABS.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = TABS.length - 1;
+          if (next === null) return;
+          event.preventDefault();
+          selectTab(TABS[next].id, true);
+        });
+
+        /* ---------- General ---------- */
+        const nameInput = $("name");
+        function setNameError(message) {
+          $("name-error").textContent = message;
+          if (message) nameInput.setAttribute("aria-invalid", "true");
+          else nameInput.removeAttribute("aria-invalid");
+        }
+        $("name-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const name = nameInput.value.trim().replace(/\s+/g, " ");
+          if (name && !FT.isValidName(name)) {
+            setNameError("Use up to 30 letters, spaces, dots, hyphens or apostrophes.");
+            nameInput.focus();
+            return;
+          }
+          setNameError("");
+          nameInput.value = name;
+          if (!FT.setPref("name", name)) {
+            FT.showNotice("This browser blocked saving, so your name will be gone after you reload.");
+          }
+          document.querySelectorAll(".avatar").forEach((avatar) => { avatar.textContent = FT.initials(); });
+          FT.showToast(name ? "Name saved" : "Name cleared");
+        });
+        nameInput.addEventListener("input", () => setNameError(""));
+
+        /* ---------- Appearance ---------- */
+        function renderThemeOptions() {
+          const current = FT.getPref("theme") || "light";
+          $("theme-options").replaceChildren(
+            ...window.FTTheme.THEMES.map((theme) => {
+              const label = el("label", "type-option");
+              const input = el("input");
+              input.type = "radio";
+              input.name = "theme";
+              input.value = theme;
+              input.checked = theme === current;
+              label.append(input, el("span", "", THEME_LABELS[theme]));
+              return label;
+            }),
+          );
+        }
+        $("theme-options").addEventListener("change", (event) => {
+          const theme = event.target.value;
+          if (!window.FTTheme.THEMES.includes(theme)) return;
+          if (!FT.setPref("theme", theme === "light" ? "" : theme)) {
+            FT.showNotice("This browser blocked saving, so the theme resets when you reload.");
+            document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+            return;
+          }
+          window.FTTheme.apply();
+          FT.showToast(`Theme: ${THEME_LABELS[theme]}`);
+        });
+
+        function renderMotionOptions() {
+          const saved = FT.getPref("motion");
+          const current = saved in MOTION_LABELS ? saved : "";
+          $("motion-options").replaceChildren(
+            ...Object.entries(MOTION_LABELS).map(([value, text]) => {
+              const label = el("label", "type-option");
+              const input = el("input");
+              input.type = "radio";
+              input.name = "motion";
+              input.value = value;
+              input.checked = value === current;
+              label.append(input, el("span", "", text));
+              return label;
+            }),
+          );
+          // Say what "Match device" means on this device, so a calm page isn't a surprise
+          $("motion-hint").textContent = deviceReduces.matches
+            ? "This device asks for less motion, so Match device shows short fades. Choose On for full animations."
+            : "Off calms page, chart, envelope and drawer animations to short fades.";
+        }
+        $("motion-options").addEventListener("change", (event) => {
+          const value = event.target.value;
+          if (!(value in MOTION_LABELS)) return;
+          if (!FT.setPref("motion", value)) {
+            FT.showNotice("This browser blocked saving, so this resets when you reload.");
+            if (value) document.documentElement.dataset.motion = value;
+            else delete document.documentElement.dataset.motion;
+          } else {
+            window.FTTheme.apply();
+          }
+          FT.showToast(`Animations: ${MOTION_LABELS[value]}`);
+        });
+        deviceReduces.addEventListener("change", renderMotionOptions);
+
+        $("show-tour").addEventListener("click", () => FT.startTour());
+
+        /* ---------- Your data ---------- */
+        function renderData() {
+          const months = Object.keys(state.budgets).length;
+          const last = FT.getPref("lastBackup");
+          const lastText = /^\d{4}-\d{2}-\d{2}$/.test(last) ? FT.dayMonth(last) : "Never";
+          const counts = [
+            ["Transactions", state.transactions.length],
+            ["Debts", state.debts.length],
+            ["Budget months", months],
+            ["Last backup", lastText],
+          ];
+          $("counts").replaceChildren(
+            ...counts.map(([label, value]) => {
+              const li = el("li");
+              li.append(el("small", "", label), el("data", "num", String(value)));
+              return li;
+            }),
+          );
+          $("backup-hint").textContent =
+            `One .json file with ${plural(state.transactions.length, "transaction")}, ${plural(state.debts.length, "debt")} and ${plural(months, "month")} of budgets.`;
+        }
+
+        $("download").addEventListener("click", () => {
+          try {
+            const backup = FT.buildBackup(state.transactions, state.debts, state.budgets);
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = el("a");
+            link.href = url;
+            link.download = `finance-tracker-backup-${FT.TODAY}.json`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            FT.setPref("lastBackup", FT.TODAY);
+            renderData();
+            FT.showToast("Backup downloaded");
+          } catch (error) {
+            console.error(error);
+            FT.showNotice("The backup couldn't be created. Try again.");
+          }
+        });
+
+        /** Shows the confirm dialog and resolves true if the person confirms. */
+        function confirmAction(title, text, okLabel, danger) {
+          const dialog = $("confirm");
+          $("confirm-title").textContent = title;
+          $("confirm-text").textContent = text;
+          const ok = $("confirm-ok");
+          ok.textContent = okLabel;
+          ok.className = `btn ${danger ? "btn-danger" : "btn-primary"}`;
+          const opener = document.activeElement;
+          dialog.returnValue = "";
+          dialog.showModal();
+          return new Promise((resolve) => {
+            dialog.addEventListener("close", () => {
+              // Back to what opened the dialog, or the data panel if that's gone
+              if (opener && opener !== document.body && document.contains(opener)) opener.focus();
+              else $("panel-data").focus();
+              resolve(dialog.returnValue === "ok");
+            }, { once: true });
+          });
+        }
+        $("confirm").addEventListener("click", (event) => {
+          if (event.target === $("confirm")) $("confirm").close("cancel");
+        });
+
+        function replaceData(next, message, before, onUndo) {
+          if (!FT.saveAll(next)) {
+            FT.showNotice("This browser blocked saving, so nothing was changed.");
+            FT.saveAll(before);
+            return false;
+          }
+          loadData();
+          renderData();
+          FT.showToast(message, {
+            label: "Undo",
+            onClick: () => {
+              FT.saveAll(before);
+              if (onUndo) onUndo();
+              loadData();
+              renderData();
+              FT.showToast("Change undone");
+            },
+          });
+          return true;
+        }
+
+        const fileInput = $("restore-file");
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files[0];
+          fileInput.value = ""; // choosing the same file again still fires change
+          $("restore-error").textContent = "";
+          if (!file) return;
+          if (file.size > FT.BACKUP_MAX_BYTES) {
+            $("restore-error").textContent = "This file is too large to be a Finance Tracker backup (2 MB max).";
+            return;
+          }
+          let parsed;
+          try {
+            parsed = FT.parseBackup(await file.text());
+          } catch (error) {
+            $("restore-error").textContent = error.message || "This file couldn't be read.";
+            return;
+          }
+          const skippedText = parsed.skipped ? ` ${plural(parsed.skipped, "item")} in the file couldn't be read and will be skipped.` : "";
+          const ok = await confirmAction(
+            "Restore this backup?",
+            `This replaces what's in this browser with ${plural(parsed.transactions.length, "transaction")}, ${plural(parsed.debts.length, "debt")} and ${plural(Object.keys(parsed.budgets).length, "month")} of budgets.${skippedText}`,
+            "Restore backup",
+            false,
+          );
+          if (!ok) return;
+          const before = snapshot();
+          const previousCurrency = FT.settings.currency;
+          // The backup's currency comes back too; Undo puts yours back
+          if (replaceData(parsed, "Backup restored", before, () => useCurrency(previousCurrency)) && parsed.currency) {
+            useCurrency(parsed.currency);
+          }
+        });
+
+        $("reset").addEventListener("click", async () => {
+          const ok = await confirmAction(
+            "Reset to sample data?",
+            "Your transactions, debts and budgets in this browser are replaced with the sample data. You can undo this right after, but download a backup first to be safe.",
+            "Reset to sample data",
+            true,
+          );
+          if (!ok) return;
+          const before = snapshot();
+          if (!FT.resetData()) {
+            FT.showNotice("This browser blocked the change, so nothing was reset.");
+            return;
+          }
+          loadData();
+          renderData();
+          FT.showToast("Sample data restored", {
+            label: "Undo",
+            onClick: () => {
+              FT.saveAll(before);
+              loadData();
+              renderData();
+              FT.showToast("Change undone");
+            },
+          });
+        });
+
+        /* ---------- Start ---------- */
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("settings");
+          FT.initToast();
+          FT.initCurrencySelect($("currency"), () => FT.showToast(`Currency: ${FT.settings.currency}`));
+
+          const warning = loadData();
+          if (warning) FT.showNotice(warning);
+
+          nameInput.value = FT.getPref("name");
+          renderThemeOptions();
+          renderMotionOptions();
+          renderTabs();
+          selectTab(location.hash.slice(1));
+          $("main").setAttribute("aria-busy", "false");
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("Settings couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>

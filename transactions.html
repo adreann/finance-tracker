@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Add, edit and review your transactions in Finance Tracker." />
+    <title>Transactions | Finance Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css" />
+    <script src="finance/theme.js"></script>
+    <style>
+      /* ---------- Month totals ---------- */
+      .totals {
+        display: flex;
+        gap: calc(var(--u) * 1.1);
+      }
+      .totals li {
+        flex: 1 1 0;
+        gap: calc(var(--u) * 0.2);
+      }
+      .totals data.pos { color: var(--ok); }
+
+      /* ---------- Filters ---------- */
+      .filters {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.8);
+      }
+      .search {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: 0 1 calc(var(--u) * 24);
+        color: var(--muted);
+      }
+      .search .icon {
+        position: absolute;
+        left: calc(var(--u) * 0.9);
+        pointer-events: none;
+      }
+      .search input {
+        width: 100%;
+        padding-left: calc(var(--u) * 2.6);
+        border-radius: var(--pill);
+      }
+      .type-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.4);
+      }
+      .type-chips button {
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.95);
+        border: 0;
+        border-radius: var(--pill);
+        background: var(--canvas);
+        font-weight: 500;
+        transition: background-color 0.15s ease-out;
+      }
+      .type-chips button:hover { background: var(--hover); color: var(--ink); }
+      .type-chips button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); }
+
+      /* ---------- Day groups ---------- */
+      .days {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.6);
+      }
+      .day {
+        display: flex;
+        flex-direction: column;
+      }
+      .day h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1);
+        padding-bottom: calc(var(--u) * 0.5);
+        border-bottom: var(--line-w) solid var(--line);
+      }
+      .day-net { color: var(--muted); font-weight: 500; }
+
+      .tx-row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        width: 100%;
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 0.5);
+        border: 0;
+        border-bottom: var(--line-w) solid var(--line-soft);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        text-align: left;
+        transition: background-color 0.15s ease-out;
+      }
+      .tx-row:hover { background: var(--canvas); }
+      .tx-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        border-radius: 50%;
+        background: var(--mint);
+        color: var(--accent-text);
+      }
+      .tx-icon.out { background: var(--warn-bg); color: var(--warn); }
+      .tx-icon.saved { background: var(--canvas); color: var(--text); }
+      .tx-text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--ink);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .tx-text small { color: var(--muted); font-weight: 400; }
+      .tx-amount {
+        flex: 0 0 calc(var(--u) * 9);
+        text-align: right;
+        color: var(--ink);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tx-amount.pos { color: var(--ok); }
+      .hint { color: var(--muted); }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 640px) {
+        .totals { flex-direction: column; gap: calc(var(--u) * 0.6); }
+        .totals li {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          padding-block: calc(var(--u) * 0.8);
+        }
+        .search { flex: 1 1 100%; }
+        .tx-row .chip { display: none; }
+        .tx-amount { flex-basis: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" aria-busy="true">
+        <header class="top">
+          <h1>Transactions</h1>
+          <div class="select-wrap">
+            <label class="sr-only" for="currency">Currency</label>
+            <select id="currency"></select>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add transaction
+          </button>
+          <span class="avatar" aria-hidden="true">You</span>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <div class="month-tabs" id="month-group" role="group" aria-label="Month"></div>
+
+        <ul class="totals" id="totals" aria-label="Month totals"></ul>
+
+        <div class="filters">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+            <label class="sr-only" for="search">Search transactions</label>
+            <input id="search" type="search" maxlength="60" autocomplete="off" placeholder="Search description or category" />
+          </div>
+          <div class="type-chips" id="type-group" role="group" aria-label="Show"></div>
+        </div>
+
+        <p class="sr-only" id="result-count" aria-live="polite"></p>
+        <div class="days" id="days"></div>
+      </main>
+    </div>
+
+    <dialog class="drawer" id="tx-dialog" aria-labelledby="tx-title">
+      <form class="drawer-form" id="tx-form" novalidate>
+        <div class="drawer-head">
+          <h2 id="tx-title">Add transaction</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+
+        <fieldset class="field">
+          <legend>Type</legend>
+          <div class="type-options" id="type-options"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="f-amount" id="f-amount-label">Amount</label>
+          <input id="f-amount" name="amount" type="text" inputmode="decimal" autocomplete="off"
+            placeholder="0.00" aria-describedby="f-amount-error" required />
+          <small class="field-error" id="f-amount-error"></small>
+        </div>
+
+        <div class="field">
+          <label for="f-desc">Description</label>
+          <input id="f-desc" name="description" type="text" maxlength="60" autocomplete="off"
+            placeholder="e.g. Weekly groceries" aria-describedby="f-desc-error" required />
+          <small class="field-error" id="f-desc-error"></small>
+        </div>
+
+        <div class="field" id="debt-field" hidden>
+          <label for="f-debt">Debt</label>
+          <select id="f-debt" name="debt" aria-describedby="f-debt-hint"></select>
+          <small class="hint" id="f-debt-hint">Linked payments count towards that debt on the Debts page.</small>
+        </div>
+
+        <div class="field-row">
+          <div class="field" id="category-field">
+            <label for="f-category">Category</label>
+            <select id="f-category" name="category"></select>
+          </div>
+          <div class="field">
+            <label for="f-date">Date</label>
+            <input id="f-date" name="date" type="date" aria-describedby="f-date-error" required />
+            <small class="field-error" id="f-date-error"></small>
+          </div>
+        </div>
+
+        <p class="notice" id="form-error" role="alert" hidden></p>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn btn-danger" id="delete-tx" hidden>Delete</button>
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-tx">Add transaction</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="toast-text"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+
+    <script src="finance/app.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el, icon, TX_TYPES, TODAY, TRACK_START } = FT;
+
+        const FILTERS = [
+          { id: "all", label: "All" },
+          { id: "spent", label: "Spent", types: ["spent"] },
+          { id: "saved", label: "Saved", types: ["saved"] },
+          { id: "income", label: "Income", types: ["income"] },
+          { id: "debts", label: "Debts", types: ["debtPaid", "collected"] },
+        ];
+        // Order of the type buttons in the drawer
+        const FORM_TYPES = ["spent", "saved", "income", "debtPaid", "collected"];
+
+        const state = {
+          list: [],
+          debts: [],
+          month: TODAY.slice(0, 7),
+          filter: "all",
+          query: "",
+          editingId: null,
+          originalAmountText: "",
+        };
+
+        /* ---------- Filtering ---------- */
+        const inMonth = (t) => t.date.startsWith(state.month);
+
+        function matches(t) {
+          const filter = FILTERS.find((f) => f.id === state.filter);
+          if (filter.types && !filter.types.includes(t.type)) return false;
+          if (!state.query) return true;
+          return [t.description, t.category, TX_TYPES[t.type].label].some((text) => text.toLowerCase().includes(state.query));
+        }
+
+        function clearFilters() {
+          state.filter = "all";
+          state.query = "";
+          $("search").value = "";
+          renderTypeChips();
+        }
+
+        /* ---------- Render ---------- */
+        function pressedButtons(container, items, isPressed, dataKey) {
+          container.replaceChildren(
+            ...items.map((item) => {
+              const button = el("button", "", item.label);
+              button.type = "button";
+              button.dataset[dataKey] = item.id;
+              button.setAttribute("aria-pressed", String(isPressed(item.id)));
+              return button;
+            }),
+          );
+        }
+
+        function renderMonthTabs() {
+          const months = FT.trackedMonths().map((ym) => ({ id: ym, label: FT.monthLong(ym) }));
+          pressedButtons($("month-group"), months, (id) => id === state.month, "month");
+        }
+
+        function renderTypeChips() {
+          pressedButtons($("type-group"), FILTERS, (id) => id === state.filter, "filter");
+        }
+
+        function renderTotals() {
+          const totals = FT.flowTotals(state.list.filter(inMonth));
+          const cards = [
+            { label: "Money in", value: totals.in, className: "num pos" },
+            { label: "Money out", value: totals.out, className: "num" },
+            { label: "Saved", value: totals.saved, className: "num" },
+          ];
+          $("totals").replaceChildren(
+            ...cards.map((card) => {
+              const li = el("li", "card");
+              const value = el("data", card.className, FT.money(card.value));
+              value.value = String(card.value);
+              li.append(el("small", "", card.label), value);
+              return li;
+            }),
+          );
+        }
+
+        function txRow(t) {
+          const type = TX_TYPES[t.type];
+          const button = el("button", "tx-row");
+          button.type = "button";
+          button.dataset.id = t.id;
+          button.setAttribute("aria-haspopup", "dialog");
+
+          const badge = el("span", `tx-icon ${type.flow === "in" ? "" : type.flow}`.trim());
+          badge.append(icon(type.icon));
+
+          const text = el("span", "tx-text", t.description);
+          text.append(el("small", "", t.category), el("span", "sr-only", `, ${type.label}, edit`));
+
+          const chip = el("small", `chip ${type.chip}`.trim(), type.label);
+          chip.setAttribute("aria-hidden", "true");
+
+          button.append(badge, text, chip, el("span", `tx-amount num${type.sign > 0 ? " pos" : ""}`, FT.signedMoney(t)));
+          const li = el("li");
+          li.append(button);
+          return li;
+        }
+
+        function emptyState(message, actionLabel, onAction) {
+          const box = el("div", "empty");
+          const button = el("button", "btn btn-primary");
+          button.type = "button";
+          if (actionLabel === "Add transaction") button.append(icon("i-plus"));
+          button.append(document.createTextNode(actionLabel));
+          button.addEventListener("click", onAction);
+          box.append(el("p", "", message), button);
+          return box;
+        }
+
+        function renderDays() {
+          const monthName = FT.monthLong(state.month);
+          const monthList = state.list
+            .map((t, index) => ({ t, index }))
+            .filter(({ t }) => inMonth(t));
+          const shown = monthList.filter(({ t }) => matches(t));
+          const days = $("days");
+
+          if (monthList.length === 0) {
+            days.replaceChildren(emptyState(`No transactions in ${monthName} yet.`, "Add transaction", () => openDrawer(null)));
+            $("result-count").textContent = `No transactions in ${monthName}`;
+            return;
+          }
+          if (shown.length === 0) {
+            days.replaceChildren(
+              emptyState(`Nothing in ${monthName} matches your search or filter.`, "Clear search and filter", () => {
+                clearFilters();
+                renderDays();
+                $("search").focus();
+              }),
+            );
+            $("result-count").textContent = "No matching transactions";
+            return;
+          }
+
+          // Newest day first; within a day, the one recorded later comes first
+          shown.sort((a, b) => b.t.date.localeCompare(a.t.date) || b.index - a.index);
+          const groups = new Map();
+          shown.forEach(({ t }) => {
+            if (!groups.has(t.date)) groups.set(t.date, []);
+            groups.get(t.date).push(t);
+          });
+
+          const sections = [...groups].map(([date, items], i) => {
+            const section = el("section", "day");
+            const headingId = `day-${i}`;
+            section.setAttribute("aria-labelledby", headingId);
+            const totals = FT.flowTotals(items);
+            const net = FT.round2(totals.in - totals.out - totals.saved);
+            const heading = el("h2");
+            heading.id = headingId;
+            const netText = `${net < 0 ? "−" : net > 0 ? "+" : ""}${FT.money(Math.abs(net))}`;
+            const netLabel = el("span", "day-net num", netText);
+            netLabel.title = "Net for the day: money in minus money out and savings";
+            heading.append(el("span", "", FT.weekdayDate(date)), netLabel);
+            const list = el("ul", "tx-list");
+            list.append(...items.map(txRow));
+            section.append(heading, list);
+            return section;
+          });
+          days.replaceChildren(...sections);
+          $("result-count").textContent = `${shown.length} transaction${shown.length === 1 ? "" : "s"} shown`;
+        }
+
+        function renderAll() {
+          renderMonthTabs();
+          renderTotals();
+          renderDays();
+        }
+
+        /* ---------- Drawer (add / edit) ---------- */
+        const dialog = $("tx-dialog");
+        const form = $("tx-form");
+        const fields = {
+          amount: $("f-amount"),
+          description: $("f-desc"),
+          category: $("f-category"),
+          date: $("f-date"),
+        };
+        let opener = null;
+
+        function buildFormOptions() {
+          $("type-options").replaceChildren(
+            ...FORM_TYPES.map((type) => {
+              const label = el("label", "type-option");
+              const input = el("input");
+              input.type = "radio";
+              input.name = "type";
+              input.value = type;
+              label.append(input, el("span", "", TX_TYPES[type].label));
+              return label;
+            }),
+          );
+          fields.category.replaceChildren(
+            ...FT.SPEND_CATEGORIES.map((c) => {
+              const option = el("option", "", c);
+              option.value = c;
+              return option;
+            }),
+          );
+        }
+
+        const selectedType = () => (form.elements.type.value || "spent");
+
+        // Debt payments can be linked to one of the matching debts
+        function syncCategoryField() {
+          const type = selectedType();
+          $("category-field").hidden = Boolean(TX_TYPES[type].category);
+          const direction = type === "debtPaid" ? "iOwe" : type === "collected" ? "owedToMe" : null;
+          $("debt-field").hidden = !direction;
+          if (!direction) return;
+          const select = $("f-debt");
+          const current = select.value;
+          const options = [["", "Not linked to a debt"]].concat(
+            state.debts.filter((d) => d.direction === direction).map((d) => [d.id, d.name]),
+          );
+          select.replaceChildren(
+            ...options.map(([value, label]) => {
+              const option = el("option", "", label);
+              option.value = value;
+              return option;
+            }),
+          );
+          select.value = options.some(([value]) => value === current) ? current : "";
+        }
+
+        function setFieldError(input, message) {
+          $(`${input.id}-error`).textContent = message;
+          if (message) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+        }
+
+        function defaultDate() {
+          if (state.month === TODAY.slice(0, 7)) return TODAY;
+          const [y, m] = state.month.split("-").map(Number);
+          const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+          return monthEnd < TODAY ? monthEnd : TODAY;
+        }
+
+        function openDrawer(id) {
+          const editing = id ? state.list.find((t) => t.id === id) : null;
+          opener = document.activeElement;
+          state.editingId = editing ? editing.id : null;
+
+          form.reset();
+          [fields.amount, fields.description, fields.date].forEach((input) => setFieldError(input, ""));
+          $("form-error").hidden = true;
+
+          $("tx-title").textContent = editing ? "Edit transaction" : "Add transaction";
+          $("submit-tx").textContent = editing ? "Save changes" : "Add transaction";
+          $("delete-tx").hidden = !editing;
+
+          form.elements.type.value = editing ? editing.type : "spent";
+          fields.description.value = editing ? editing.description : "";
+          if (editing && !TX_TYPES[editing.type].category) fields.category.value = editing.category;
+          fields.date.min = TRACK_START;
+          fields.date.max = TODAY;
+          fields.date.value = editing ? editing.date : defaultDate();
+          state.originalAmountText = editing ? FT.round2(editing.amount * FT.rate()).toFixed(2) : "";
+          fields.amount.value = state.originalAmountText;
+          $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+          $("f-debt").replaceChildren();
+          syncCategoryField();
+          if (editing && editing.debtId) {
+            $("f-debt").value = editing.debtId;
+            if ($("f-debt").value !== editing.debtId) $("f-debt").value = "";
+          }
+
+          dialog.showModal();
+          (editing ? fields.description : fields.amount).focus();
+        }
+
+        function closeDrawer() {
+          dialog.close();
+        }
+
+        // Return focus to the row that opened the drawer (it may have been re-rendered)
+        dialog.addEventListener("close", () => {
+          const id = opener && opener.dataset ? opener.dataset.id : null;
+          const target = (id && document.querySelector(`.tx-row[data-id="${CSS.escape(id)}"]`)) ||
+            (opener && document.contains(opener) ? opener : $("open-add"));
+          target.focus();
+        });
+
+        function validate() {
+          // Strip control characters; text is only ever rendered with textContent
+          const description = fields.description.value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+          const amountText = fields.amount.value.trim().replace(/,/g, "");
+          const amount = Number(amountText);
+          const date = fields.date.value;
+          const type = selectedType();
+          const category = TX_TYPES[type] ? TX_TYPES[type].category || fields.category.value : "";
+          const errors = {};
+
+          if (!amountText) errors.amount = "Enter an amount.";
+          else if (!/^\d+(\.\d{1,2})?$/.test(amountText) || !Number.isFinite(amount)) errors.amount = "Use a number with up to 2 decimal places, like 12.50.";
+          else if (amount < 0.01 || amount > 1000000) errors.amount = "Enter an amount between 0.01 and 1,000,000.";
+
+          if (!description) errors.description = "Enter a description, for example where the money went.";
+          else if (description.length > 60) errors.description = "Keep the description to 60 characters or fewer.";
+
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = "Pick a date.";
+          else if (date < TRACK_START || date > TODAY) errors.date = `Pick a date from ${FT.dayMonth(TRACK_START)} to ${FT.dayMonth(TODAY)}.`;
+
+          if (!Object.hasOwn(TX_TYPES, type) || (!TX_TYPES[type].category && !FT.SPEND_CATEGORIES.includes(category))) {
+            errors.form = "Choose a type and category from the list.";
+          }
+          return { errors, value: { description, amount, amountText, date, type, category } };
+        }
+
+        function persist() {
+          if (!FT.saveTransactions(state.list)) {
+            FT.showNotice("This browser blocked saving, so your changes will be gone after you reload.");
+          }
+        }
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const { errors, value } = validate();
+
+          setFieldError(fields.amount, errors.amount || "");
+          setFieldError(fields.description, errors.description || "");
+          setFieldError(fields.date, errors.date || "");
+          $("form-error").textContent = errors.form || "";
+          $("form-error").hidden = !errors.form;
+
+          const firstInvalid = [["amount", fields.amount], ["description", fields.description], ["date", fields.date]]
+            .find(([key]) => errors[key]);
+          if (firstInvalid) {
+            firstInvalid[1].focus();
+            return;
+          }
+          if (errors.form) return;
+
+          const existing = state.editingId ? state.list.find((t) => t.id === state.editingId) : null;
+          // Keep the exact stored amount if it wasn't changed (avoids currency rounding drift)
+          const amountMyr = existing && value.amountText === state.originalAmountText
+            ? existing.amount
+            : Math.max(FT.round2(value.amount / FT.rate()), 0.01);
+
+          const record = {
+            id: existing ? existing.id : FT.newId(),
+            date: value.date,
+            description: value.description,
+            type: value.type,
+            amount: amountMyr,
+            category: value.category,
+          };
+          const debtId = $("f-debt").value;
+          const debt = state.debts.find((d) => d.id === debtId);
+          const direction = record.type === "debtPaid" ? "iOwe" : record.type === "collected" ? "owedToMe" : null;
+          if (debt && debt.direction === direction) record.debtId = debt.id;
+          if (!FT.isValidTransaction(record)) {
+            $("form-error").textContent = "This transaction couldn't be saved. Check the amount and date.";
+            $("form-error").hidden = false;
+            return;
+          }
+
+          if (existing) state.list[state.list.indexOf(existing)] = record;
+          else state.list.push(record);
+          persist();
+
+          // Show the month the transaction belongs to, and make sure it's visible
+          state.month = record.date.slice(0, 7);
+          if (!matches(record)) clearFilters();
+          opener = { dataset: { id: record.id } };
+          closeDrawer();
+          renderAll();
+          FT.showToast(existing ? "Changes saved" : "Transaction added");
+        });
+
+        $("delete-tx").addEventListener("click", () => {
+          const index = state.list.findIndex((t) => t.id === state.editingId);
+          if (index === -1) return;
+          const [removed] = state.list.splice(index, 1);
+          persist();
+          opener = $("open-add");
+          closeDrawer();
+          renderAll();
+          FT.showToast("Transaction deleted", {
+            label: "Undo",
+            onClick: () => {
+              state.list.splice(Math.min(index, state.list.length), 0, removed);
+              persist();
+              state.month = removed.date.slice(0, 7);
+              renderAll();
+              FT.showToast("Transaction restored");
+            },
+          });
+        });
+
+        dialog.addEventListener("click", (event) => {
+          if (event.target.closest("[data-close]")) closeDrawer();
+          else if (event.target === dialog) closeDrawer(); // click on the backdrop
+        });
+        $("type-options").addEventListener("change", syncCategoryField);
+        [fields.amount, fields.description, fields.date].forEach((input) =>
+          input.addEventListener("input", () => setFieldError(input, "")),
+        );
+
+        /* ---------- Wire up ---------- */
+        $("month-group").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-month]");
+          if (!button || button.dataset.month === state.month) return;
+          state.month = button.dataset.month;
+          renderAll();
+        });
+
+        $("type-group").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-filter]");
+          if (!button || button.dataset.filter === state.filter) return;
+          state.filter = button.dataset.filter;
+          renderTypeChips();
+          renderDays();
+        });
+
+        $("search").addEventListener("input", (event) => {
+          state.query = event.target.value.trim().slice(0, 60).toLowerCase();
+          renderDays();
+        });
+
+        $("days").addEventListener("click", (event) => {
+          const row = event.target.closest(".tx-row");
+          if (row) openDrawer(row.dataset.id);
+        });
+
+        $("open-add").addEventListener("click", () => openDrawer(null));
+
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("transactions");
+          FT.initToast();
+          FT.initCurrencySelect($("currency"), () => {
+            renderAll();
+            if (dialog.open) $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+          });
+          buildFormOptions();
+
+          const loaded = FT.loadTransactions();
+          const debts = FT.loadDebts();
+          state.list = loaded.list;
+          state.debts = debts.list;
+          const warning = loaded.warning || debts.warning;
+          if (warning) FT.showNotice(warning);
+
+          renderTypeChips();
+          renderAll();
+          $("main").setAttribute("aria-busy", "false");
+
+          // dashboard.html links here with #add to start a new transaction
+          if (location.hash === "#add") {
+            history.replaceState(null, "", location.pathname + location.search);
+            openDrawer(null);
+          }
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("Transactions couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js"></script>
+  </body>
+</html>
