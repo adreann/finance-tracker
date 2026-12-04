@@ -37,6 +37,10 @@ window.FTTheme = (() => {
   });
 
   apply();
+  // A refresh starts at the top instead of jumping back to the old scroll position.
+  // Jumping back while the scroll animations set up left them half-played (the home
+  // page's product window stayed blurred and its tab slider measured the wrong spot).
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   // Hidden until finance/motion.js has set up the entrance (it removes this class);
   // the timeout keeps the page from staying hidden if a script fails to load.
   root.classList.add("ft-intro");

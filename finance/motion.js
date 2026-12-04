@@ -41,7 +41,13 @@
   const unique = (nodes) => [...new Set(nodes)].filter(shown);
   const isLanding = Boolean(document.querySelector(".site-header"));
   const ScrollTrigger = window.ScrollTrigger;
-  if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  if (ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    // Same as theme.js: refreshes start at the top, so every trigger is measured from a clean start
+    ScrollTrigger.clearScrollMemory("manual");
+    // Fonts that finish loading late change text heights: measure the triggers again
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => ScrollTrigger.refresh());
+  }
   // Starts below the first screen, so it should animate when scrolled to, not on load
   const belowFold = (node) => Boolean(ScrollTrigger) && node.getBoundingClientRect().top > window.innerHeight * 0.9;
 
