@@ -235,6 +235,44 @@ window.FT = (() => {
     });
   }
 
+  // Quick-fill buttons under an amount field; each tap adds its value (10 twice = 20).
+  // Fires "input" so the page's own listeners (like clearing the error) run.
+  // Labels follow the currency and re-render when the currency select changes.
+  const presetRenders = [];
+  function amountPresets(input) {
+    const group = el("div", "amount-presets");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Quick amounts");
+    input.after(group);
+
+    function render() {
+      group.replaceChildren(
+        ...presetAmounts().map(({ value, short, label }) => {
+          const button = el("button", "", short);
+          button.type = "button";
+          button.dataset.value = value;
+          button.setAttribute("aria-label", `Add ${label}`);
+          return button;
+        }),
+      );
+    }
+
+    group.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-value]");
+      if (!button) return;
+      // Start from what's in the field; empty or unreadable text counts as 0
+      const current = Number(input.value.trim().replace(/,/g, ""));
+      const places = decimals();
+      const factor = 10 ** places;
+      const start = Number.isFinite(current) && current > 0 ? current : 0;
+      input.value = (Math.round((start + Number(button.dataset.value)) * factor) / factor).toFixed(places);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    render();
+    presetRenders.push(render);
+  }
+
   function currencySymbol() {
     const { locale, display } = CURRENCIES[settings.currency];
     const part = new Intl.NumberFormat(locale, { style: "currency", currency: settings.currency, currencyDisplay: display || "symbol" })
@@ -738,7 +776,9 @@ window.FT = (() => {
     );
     select.value = settings.currency;
     select.addEventListener("change", () => {
-      if (setCurrency(select.value)) onChange();
+      if (!setCurrency(select.value)) return;
+      presetRenders.forEach((render) => render());
+      onChange();
     });
   }
 
@@ -779,7 +819,7 @@ window.FT = (() => {
     TODAY, TRACK_START, CURRENCIES, SPEND_CATEGORIES, TX_TYPES, DEBT_DIRECTIONS,
     $, el, svgEl, icon, roundMoney, sum,
     dayMonth, weekdayDate, monthShort, monthLong, daysBetween, addDays, addMonth, trackedMonths,
-    settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol, presetAmounts,
+    settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol, presetAmounts, amountPresets,
     isValidTransaction, loadTransactions, saveTransactions, newId, flowTotals,
     isValidDebt, loadDebts, saveDebts, debtStatus, renderDebtSummary, loadBudgets, saveBudgets,
     injectSprite, renderSidebar, startTour, initCurrencySelect, showNotice, showToast, initToast,

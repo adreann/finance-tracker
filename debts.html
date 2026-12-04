@@ -649,6 +649,7 @@
         [...Object.values(debtFields), ...Object.values(payFields)].forEach((input) =>
           input.addEventListener("input", () => setFieldError(input, "")),
         );
+        [debtFields.total, payFields.amount].forEach(FT.amountPresets); // quick-fill buttons under each amount
 
         /* ---------- Wire up ---------- */
         $("timeline").addEventListener("click", (event) => {

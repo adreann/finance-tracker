@@ -547,6 +547,7 @@
         });
 
         [envAmount, moveAmount].forEach((input) => input.addEventListener("input", () => setFieldError(input, "")));
+        [envAmount, moveAmount].forEach(FT.amountPresets); // quick-fill buttons under each amount
 
         /* ---------- Wire up ---------- */
         $("month-group").addEventListener("click", (event) => {
