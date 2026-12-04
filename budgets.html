@@ -200,7 +200,7 @@
       (() => {
         "use strict";
         const FT = window.FT;
-        const { $, el, icon, money, round2, sum, TODAY } = FT;
+        const { $, el, icon, money, roundMoney, sum, TODAY } = FT;
 
         const state = { budgets: {}, transactions: [], month: TODAY.slice(0, 7), editing: null, moving: null };
 
@@ -213,14 +213,14 @@
           const totals = {};
           state.transactions
             .filter((t) => t.type === "spent" && t.date.startsWith(state.month))
-            .forEach((t) => { totals[t.category] = round2((totals[t.category] || 0) + t.amount); });
+            .forEach((t) => { totals[t.category] = roundMoney((totals[t.category] || 0) + t.amount); });
           return totals;
         }
 
         function envelopeStatus(category, spent) {
           const planned = envelopes()[category] || 0;
           const used = spent[category] || 0;
-          return { planned, used, left: round2(planned - used) };
+          return { planned, used, left: roundMoney(planned - used) };
         }
 
         const previousMonth = () => {
@@ -235,10 +235,11 @@
           if (!clean) return { error: `Enter ${label}.` };
           if (!/^\d+(\.\d{1,2})?$/.test(clean)) return { error: "Use a number with up to 2 decimal places, like 120.50." };
           const shown = Number(clean);
-          if (shown > 10000000) return { error: "Enter an amount up to 10,000,000." };
-          return { value: round2(shown / FT.rate()) };
+          const max = FT.amountLimit(10000000);
+          if (shown > max) return { error: `Enter an amount up to ${max.toLocaleString("en-US")}.` };
+          return { value: FT.toMyr(shown) };
         }
-        const toShown = (myr) => round2(myr * FT.rate()).toFixed(2);
+        const toShown = FT.toShownText;
 
         function setFieldError(input, message) {
           $(`${input.id}-error`).textContent = message;
@@ -281,11 +282,11 @@
           const left = sum(names, (c) => Math.max(envelopeStatus(c, spent).left, 0));
           const over = sum(names, (c) => Math.max(-envelopeStatus(c, spent).left, 0));
           const income = FT.flowTotals(state.transactions.filter((t) => t.date.startsWith(state.month))).in;
-          const unassigned = round2(income - planned);
+          const unassigned = roundMoney(income - planned);
 
           const leftItem = el("li");
           const leftData = el("data", "num", money(left));
-          leftData.value = String(round2(left));
+          leftData.value = String(roundMoney(left));
           leftItem.append(el("small", "", "Left in your envelopes"), leftData);
 
           const plannedItem = el("li");
@@ -531,8 +532,8 @@
           const month = state.month;
           const before = snapshot();
           const next = { ...envelopes() };
-          next[from] = round2(next[from] - moved);
-          next[to] = round2(next[to] + moved);
+          next[from] = roundMoney(next[from] - moved);
+          next[to] = roundMoney(next[to] + moved);
           state.budgets[month] = next;
           persist();
           opener = { dataset: { edit: from } };

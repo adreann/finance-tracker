@@ -23,6 +23,8 @@ window.FT = (() => {
     USD: { rate: 0.24, locale: "en-US" },
     EUR: { rate: 0.2, locale: "en-IE" },
     GBP: { rate: 0.18, locale: "en-GB" },
+    // Rupiah has no everyday cents; "Rp" symbol with comma grouping like the others
+    IDR: { rate: 3800, locale: "en-US", decimals: 0, display: "narrowSymbol" },
   };
 
   const SPEND_CATEGORIES = ["Housing", "Groceries", "Utilities", "Dining out", "Transport", "Shopping", "Health", "Other"];
@@ -153,7 +155,9 @@ window.FT = (() => {
     return svg;
   }
 
-  const round2 = (n) => Math.round(n * 100) / 100;
+  // Money is kept in MYR to 6 decimal places, so an amount typed in another currency
+  // (Rp 50,000 at 3,800 = RM 13.157895) shows back exactly as typed
+  const roundMoney = (n) => Math.round(n * 1e6) / 1e6;
   const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 
   /* ---------- Dates ---------- */
@@ -210,15 +214,40 @@ window.FT = (() => {
   }
 
   const rate = () => CURRENCIES[settings.currency].rate;
+  // Decimal places for the shown currency (0 for IDR, 2 for the rest)
+  const decimals = () => CURRENCIES[settings.currency].decimals ?? 2;
+  // Form limits are written for MYR-sized numbers; scale them up for currencies like IDR
+  const amountLimit = (limit) => limit * Math.max(1, rate());
+  // MYR -> the shown currency, as text for an input ("120.50", or "50000" for IDR)
+  const toShownText = (amountInMyr) => (amountInMyr * rate()).toFixed(decimals());
+  // A typed amount in the shown currency -> MYR
+  const toMyr = (shown) => roundMoney(shown / rate());
 
   function money(amountInMyr, wholeNumber) {
-    const { locale } = CURRENCIES[settings.currency];
+    const { locale, display } = CURRENCIES[settings.currency];
+    const digits = wholeNumber ? 0 : decimals();
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency: settings.currency,
-      minimumFractionDigits: wholeNumber ? 0 : 2,
-      maximumFractionDigits: wholeNumber ? 0 : 2,
+      currencyDisplay: display || "symbol",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(amountInMyr * rate());
+  }
+
+  // For small spaces like the dashboard totals: 10 million or more in the shown currency
+  // becomes "Rp 59.4M" so it fits; smaller amounts stay whole ("RM 15,636")
+  function moneyShort(amountInMyr) {
+    const shown = amountInMyr * rate();
+    if (Math.abs(shown) < 1e7) return money(amountInMyr, true);
+    const { locale, display } = CURRENCIES[settings.currency];
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: settings.currency,
+      currencyDisplay: display || "symbol",
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(shown);
   }
 
   // A transaction amount with its sign: −RM 18.50, +RM 150.00, RM 600.00
@@ -235,8 +264,8 @@ window.FT = (() => {
   }
 
   function currencySymbol() {
-    const { locale } = CURRENCIES[settings.currency];
-    const part = new Intl.NumberFormat(locale, { style: "currency", currency: settings.currency })
+    const { locale, display } = CURRENCIES[settings.currency];
+    const part = new Intl.NumberFormat(locale, { style: "currency", currency: settings.currency, currencyDisplay: display || "symbol" })
       .formatToParts(0)
       .find((p) => p.type === "currency");
     return part ? part.value : settings.currency;
@@ -402,8 +431,8 @@ window.FT = (() => {
   /** Paid, left and what's due next for one debt, from its linked transactions. */
   function debtStatus(debt, transactions) {
     const payments = transactions.filter((t) => t.debtId === debt.id);
-    const paid = Math.min(round2(debt.paidBefore + sum(payments, (t) => t.amount)), debt.total);
-    const left = round2(debt.total - paid);
+    const paid = Math.min(roundMoney(debt.paidBefore + sum(payments, (t) => t.amount)), debt.total);
+    const left = roundMoney(debt.total - paid);
     const late = left > 0 ? Math.max(daysBetween(debt.due, TODAY), 0) : 0;
     return { paid, left, payments, late, dueAmount: debt.monthly ? Math.min(debt.monthly, left) : left };
   }
@@ -454,7 +483,7 @@ window.FT = (() => {
       totals[TX_TYPES[t.type].flow] += t.amount;
       if (t.type === "spent") totals.spent += t.amount;
     });
-    Object.keys(totals).forEach((k) => { totals[k] = round2(totals[k]); });
+    Object.keys(totals).forEach((k) => { totals[k] = roundMoney(totals[k]); });
     return totals;
   }
 
@@ -784,9 +813,9 @@ window.FT = (() => {
 
   return {
     TODAY, TRACK_START, CURRENCIES, SPEND_CATEGORIES, TX_TYPES, HISTORY, DEBT_DIRECTIONS,
-    $, el, svgEl, icon, round2, sum,
+    $, el, svgEl, icon, roundMoney, sum,
     dayMonth, weekdayDate, monthShort, monthLong, daysBetween, addDays, addMonth, trackedMonths,
-    settings, rate, money, signedMoney, compact, currencySymbol,
+    settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol,
     isValidTransaction, loadTransactions, saveTransactions, newId, flowTotals,
     isValidDebt, loadDebts, saveDebts, debtStatus, renderDebtSummary, loadBudgets, saveBudgets,
     injectSprite, renderSidebar, startTour, initCurrencySelect, showNotice, showToast, initToast,

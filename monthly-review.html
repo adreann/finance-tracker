@@ -245,7 +245,7 @@
       (() => {
         "use strict";
         const FT = window.FT;
-        const { $, el, icon, money, round2, sum, TODAY } = FT;
+        const { $, el, icon, money, roundMoney, sum, TODAY } = FT;
 
         const CURRENT_MONTH = TODAY.slice(0, 7);
         // Imported months first, then the tracked ones, oldest to newest
@@ -266,7 +266,7 @@
           const spent = {};
           state.transactions
             .filter((t) => t.type === "spent" && t.date.startsWith(ym))
-            .forEach((t) => { spent[t.category] = round2((spent[t.category] || 0) + t.amount); });
+            .forEach((t) => { spent[t.category] = roundMoney((spent[t.category] || 0) + t.amount); });
           return FT.SPEND_CATEGORIES
             .filter((c) => Object.hasOwn(planned, c) || spent[c])
             .map((c) => ({
@@ -294,7 +294,7 @@
             });
           }
           if (ta.in !== null) {
-            const gap = round2(ta.out + ta.saved - ta.in);
+            const gap = roundMoney(ta.out + ta.saved - ta.in);
             checks.push({
               pass: gap <= 0,
               text: gap <= 0 ? "Spending and saving fit inside what came in" : `Spent and saved ${money(gap)} more than came in`,
@@ -357,7 +357,7 @@
         function changeChip(now, before, goodWhenUp) {
           if (now === null) return el("span", "chip chip-neutral", "Not tracked");
           if (before === null) return el("span", "chip chip-neutral", `Not tracked in ${FT.monthShort(state.b)}`);
-          const diff = round2(now - before);
+          const diff = roundMoney(now - before);
           if (Math.abs(diff) < 0.005) return el("span", "chip chip-neutral", `Same as ${FT.monthShort(state.b)}`);
           const pct = before > 0 ? ` (${Math.round((Math.abs(diff) / before) * 100)}%)` : "";
           const good = diff > 0 === goodWhenUp;
@@ -434,7 +434,7 @@
           const budgeted = rows.filter((r) => r.planned !== null);
           const planned = sum(budgeted, (r) => r.planned);
           const spentIn = sum(budgeted, (r) => r.spent);
-          const net = round2(planned - spentIn);
+          const net = roundMoney(planned - spentIn);
           const foot = el("tfoot");
           const footRow = el("tr");
           footRow.append(

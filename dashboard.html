@@ -398,7 +398,7 @@
       (() => {
         "use strict";
         const FT = window.FT;
-        const { $, el, svgEl, icon, round2, sum, money, TX_TYPES, TODAY, TRACK_START } = FT;
+        const { $, el, svgEl, icon, roundMoney, sum, money, TX_TYPES, TODAY, TRACK_START } = FT;
 
         const RANGES = [
           { id: "month", label: "This month", span: "this month" },
@@ -423,15 +423,15 @@
         // Imported history only has monthly totals, so split them into categories
         function splitSpending(spent) {
           const rest = Math.max(spent - 1200, 0);
-          const groceries = round2(rest * 0.45);
-          const utilities = round2(rest * 0.25);
-          const dining = round2(rest * 0.18);
+          const groceries = roundMoney(rest * 0.45);
+          const utilities = roundMoney(rest * 0.25);
+          const dining = roundMoney(rest * 0.18);
           return {
             Housing: Math.min(spent, 1200),
             Groceries: groceries,
             Utilities: utilities,
             "Dining out": dining,
-            Transport: round2(rest - groceries - utilities - dining),
+            Transport: roundMoney(rest - groceries - utilities - dining),
           };
         }
 
@@ -441,7 +441,7 @@
           const totals = FT.flowTotals(list);
           const categories = {};
           list.filter((t) => t.type === "spent").forEach((t) => {
-            categories[t.category] = round2((categories[t.category] || 0) + t.amount);
+            categories[t.category] = roundMoney((categories[t.category] || 0) + t.amount);
           });
           return { month: ym, spent: totals.spent, saved: totals.saved, categories, partial: ym === TODAY.slice(0, 7) };
         }
@@ -463,10 +463,10 @@
           const categories = {};
           months.forEach((m) =>
             Object.entries(m.categories).forEach(([name, value]) => {
-              categories[name] = round2((categories[name] || 0) + value);
+              categories[name] = roundMoney((categories[name] || 0) + value);
             }),
           );
-          return { spent: round2(sum(months, (m) => m.spent)), saved: round2(sum(months, (m) => m.saved)), categories };
+          return { spent: roundMoney(sum(months, (m) => m.spent)), saved: roundMoney(sum(months, (m) => m.saved)), categories };
         }
 
         // Line chart points: daily running totals this month, otherwise monthly totals
@@ -561,8 +561,9 @@
               const badge = el("span", "stat-icon");
               badge.append(icon(card.icon));
               heading.append(badge, document.createTextNode(card.label));
-              const value = el("data", "num", money(card.value, true));
-              value.value = String(round2(card.value));
+              const value = el("data", "num", FT.moneyShort(card.value));
+              value.value = String(roundMoney(card.value));
+              value.title = money(card.value, true); // the full amount when it's shortened
               const valueRow = el("p");
               valueRow.append(value);
               li.append(heading, valueRow, el("small", `chip ${card.chip.tone}`.trim(), card.chip.text));
@@ -609,7 +610,7 @@
           const n = series.length;
           const xAt = (i) => (n === 1 ? 50 : (i / (n - 1)) * 100);
           const yAt = (valueMyr) => 100 - ((valueMyr * rate) / top) * 100;
-          const pts = (key) => series.map((p, i) => ({ x: round2(xAt(i)), y: round2(yAt(p[key])) }));
+          const pts = (key) => series.map((p, i) => ({ x: roundMoney(xAt(i)), y: roundMoney(yAt(p[key])) }));
           const spentPts = pts("spent");
           const savedPts = pts("saved");
           const partial = n > 1 && series[n - 1].partial;
@@ -763,7 +764,7 @@
             ? sorted.map(([name, value]) => ({ name, value }))
             : sorted.slice(0, 3).map(([name, value]) => ({ name, value })).concat({
                 name: `Other: ${sorted.slice(3).map(([name]) => name.toLowerCase()).join(", ")}`,
-                value: round2(sum(sorted.slice(3), ([, v]) => v)),
+                value: roundMoney(sum(sorted.slice(3), ([, v]) => v)),
               });
 
           const svg = svgEl("svg", { class: "ring", viewBox: "0 0 220 220", "aria-hidden": "true" });
@@ -818,18 +819,18 @@
           const spent = {};
           state.transactions
             .filter((t) => t.type === "spent" && t.date.startsWith(month))
-            .forEach((t) => { spent[t.category] = round2((spent[t.category] || 0) + t.amount); });
+            .forEach((t) => { spent[t.category] = roundMoney((spent[t.category] || 0) + t.amount); });
 
           const rows = names.map((c) => ({ name: c, planned: planned[c], used: spent[c] || 0 }));
-          const left = sum(rows, (r) => Math.max(round2(r.planned - r.used), 0));
+          const left = sum(rows, (r) => Math.max(roundMoney(r.planned - r.used), 0));
           const total = el("p", "ring-total");
           const value = el("data", "num", money(left));
-          value.value = String(round2(left));
+          value.value = String(roundMoney(left));
           total.append(el("small", "", `Left of ${money(sum(rows, (r) => r.planned))} planned this month`), value);
 
           const list = el("ul", "budget-list");
           rows.forEach((r) => {
-            const diff = round2(r.planned - r.used);
+            const diff = roundMoney(r.planned - r.used);
             let status = `${money(diff, true)} left`;
             if (r.planned > 0 && diff === 0) status = "Used up";
             else if (diff < 0) status = `${money(-diff, true)} over`;

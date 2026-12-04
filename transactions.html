@@ -406,7 +406,7 @@
             const headingId = `day-${i}`;
             section.setAttribute("aria-labelledby", headingId);
             const totals = FT.flowTotals(items);
-            const net = FT.round2(totals.in - totals.out - totals.saved);
+            const net = FT.roundMoney(totals.in - totals.out - totals.saved);
             const heading = el("h2");
             heading.id = headingId;
             const netText = `${net < 0 ? "−" : net > 0 ? "+" : ""}${FT.money(Math.abs(net))}`;
@@ -516,7 +516,7 @@
           fields.date.min = TRACK_START;
           fields.date.max = TODAY;
           fields.date.value = editing ? editing.date : defaultDate();
-          state.originalAmountText = editing ? FT.round2(editing.amount * FT.rate()).toFixed(2) : "";
+          state.originalAmountText = editing ? FT.toShownText(editing.amount) : "";
           fields.amount.value = state.originalAmountText;
           $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
           $("f-debt").replaceChildren();
@@ -554,7 +554,7 @@
 
           if (!amountText) errors.amount = "Enter an amount.";
           else if (!/^\d+(\.\d{1,2})?$/.test(amountText) || !Number.isFinite(amount)) errors.amount = "Use a number with up to 2 decimal places, like 12.50.";
-          else if (amount < 0.01 || amount > 1000000) errors.amount = "Enter an amount between 0.01 and 1,000,000.";
+          else if (amount < 0.01 || amount > FT.amountLimit(1000000)) errors.amount = `Enter an amount between 0.01 and ${FT.amountLimit(1000000).toLocaleString("en-US")}.`;
 
           if (!description) errors.description = "Enter a description, for example where the money went.";
           else if (description.length > 60) errors.description = "Keep the description to 60 characters or fewer.";
@@ -596,7 +596,7 @@
           // Keep the exact stored amount if it wasn't changed (avoids currency rounding drift)
           const amountMyr = existing && value.amountText === state.originalAmountText
             ? existing.amount
-            : Math.max(FT.round2(value.amount / FT.rate()), 0.01);
+            : Math.max(FT.toMyr(value.amount), 0.01);
 
           const record = {
             id: existing ? existing.id : FT.newId(),

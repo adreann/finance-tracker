@@ -61,7 +61,7 @@ No account, no server, no tracking.
 - **Light and dark themes,** plus a collapsible sidebar.
 - **Animations you control:** On (default), Match device (follows your system's reduce-motion setting) or Off.
 - **Backups:** download your data as a file and restore it later.
-- **Currencies:** MYR, USD, EUR and GBP. The exchange rates are fixed demo values.
+- **Currencies:** MYR, USD, EUR, GBP and IDR (Indonesian rupiah). The exchange rates are fixed demo values.
 - **Works on phones, tablets and desktops.**
 
 ## Run it locally

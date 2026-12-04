@@ -268,7 +268,7 @@
       (() => {
         "use strict";
         const FT = window.FT;
-        const { $, el, icon, money, round2, sum, TODAY, TRACK_START, DEBT_DIRECTIONS, TX_TYPES } = FT;
+        const { $, el, icon, money, roundMoney, sum, TODAY, TRACK_START, DEBT_DIRECTIONS, TX_TYPES } = FT;
 
         const state = { debts: [], transactions: [], editingId: null, payingId: null };
 
@@ -282,11 +282,12 @@
           if (!clean) return required ? { error: `Enter ${label}.` } : { value: 0 };
           if (!/^\d+(\.\d{1,2})?$/.test(clean)) return { error: "Use a number with up to 2 decimal places, like 12.50." };
           const shown = Number(clean);
-          if (shown > 10000000) return { error: "Enter an amount up to 10,000,000." };
-          return { value: round2(shown / FT.rate()), shown };
+          const max = FT.amountLimit(10000000);
+          if (shown > max) return { error: `Enter an amount up to ${max.toLocaleString("en-US")}.` };
+          return { value: FT.toMyr(shown), shown };
         }
 
-        const toShown = (myr) => (myr ? round2(myr * FT.rate()).toFixed(2) : "");
+        const toShown = (myr) => (myr ? FT.toShownText(myr) : "");
 
         function setFieldError(input, message) {
           $(`${input.id}-error`).textContent = message;
@@ -316,7 +317,7 @@
           ].map(([label, value]) => {
             const li = el("li");
             const data = el("data", "num", money(value, true));
-            data.value = String(round2(value));
+            data.value = String(roundMoney(value));
             li.append(el("small", "", label), data);
             return li;
           });

@@ -1325,7 +1325,7 @@
         <section>
           <h4>Numbers and currencies</h4>
           <ul>
-            <li>Amounts are stored in MYR. USD, EUR and GBP use fixed demo rates, not live exchange rates.</li>
+            <li>Amounts are stored in MYR. USD, EUR, GBP and IDR use fixed demo rates, not live exchange rates.</li>
             <li>Check important figures against your bank statements.</li>
           </ul>
         </section>
@@ -1502,6 +1502,7 @@
         USD: { rate: 0.24, locale: "en-US" },
         EUR: { rate: 0.2, locale: "en-IE" },
         GBP: { rate: 0.18, locale: "en-GB" },
+        IDR: { rate: 3800, locale: "en-US", decimals: 0, display: "narrowSymbol" },
       };
       const CURRENCY_KEY = "ft-currency";
 
@@ -1544,10 +1545,12 @@
       }
 
       function formatMoney(amountInMyr) {
-        const { rate, locale } = CURRENCIES[state.currency];
+        const { rate, locale, decimals, display } = CURRENCIES[state.currency];
         return new Intl.NumberFormat(locale, {
           style: "currency",
           currency: state.currency,
+          currencyDisplay: display || "symbol",
+          maximumFractionDigits: decimals ?? 2,
         }).format(amountInMyr * rate);
       }
 
