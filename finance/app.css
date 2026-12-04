@@ -628,6 +628,36 @@ select:hover, input:hover { border-color: var(--sage); }
   outline: calc(var(--u) * 0.15) solid var(--focus);
   outline-offset: calc(var(--u) * 0.15);
 }
+/* Quick-fill amount buttons under an amount field */
+.amount-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.4);
+  padding-top: calc(var(--u) * 0.2);
+}
+.amount-presets button {
+  flex: 1 1 calc(var(--u) * 5);
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 0.5);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--pill);
+  background: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+.amount-presets button:hover { border-color: var(--sage); color: var(--ink); }
+.amount-presets button:active {
+  background: var(--mint);
+  border-color: var(--green-deep);
+  color: var(--accent-text);
+}
+.amount-presets button:focus-visible {
+  outline: calc(var(--u) * 0.15) solid var(--focus);
+  outline-offset: calc(var(--u) * 0.15);
+}
 .field-row {
   display: flex;
   gap: calc(var(--u) * 1);

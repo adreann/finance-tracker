@@ -27,7 +27,8 @@ window.FT = (() => {
     EUR: { rate: 0.2, locale: "en-IE" },
     GBP: { rate: 0.18, locale: "en-GB" },
     // Rupiah has no everyday cents; "Rp" symbol with comma grouping like the others
-    IDR: { rate: 3800, locale: "en-US", decimals: 0, display: "narrowSymbol" },
+    // presets: quick-fill amounts in the add form, sized for the currency
+    IDR: { rate: 3800, locale: "en-US", decimals: 0, display: "narrowSymbol", presets: [10000, 20000, 50000, 100000] },
   };
 
   const SPEND_CATEGORIES = ["Housing", "Groceries", "Utilities", "Dining out", "Transport", "Shopping", "Health", "Other"];
@@ -220,6 +221,18 @@ window.FT = (() => {
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(value);
+  }
+
+  // Quick-fill amounts for the add form, in the shown currency.
+  // value = the number text added to the field; short = button text ("10.00", "10k");
+  // label = with the symbol, for screen readers ("RM 10.00", "Rp 10k").
+  function presetAmounts() {
+    const symbol = currencySymbol();
+    const values = CURRENCIES[settings.currency].presets || [10, 20, 50, 100];
+    return values.map((amount) => {
+      const short = amount >= 1000 && amount % 1000 === 0 ? `${amount / 1000}k` : amount.toFixed(decimals());
+      return { value: amount.toFixed(decimals()), short, label: `${symbol} ${short}` };
+    });
   }
 
   function currencySymbol() {
@@ -766,7 +779,7 @@ window.FT = (() => {
     TODAY, TRACK_START, CURRENCIES, SPEND_CATEGORIES, TX_TYPES, DEBT_DIRECTIONS,
     $, el, svgEl, icon, roundMoney, sum,
     dayMonth, weekdayDate, monthShort, monthLong, daysBetween, addDays, addMonth, trackedMonths,
-    settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol,
+    settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol, presetAmounts,
     isValidTransaction, loadTransactions, saveTransactions, newId, flowTotals,
     isValidDebt, loadDebts, saveDebts, debtStatus, renderDebtSummary, loadBudgets, saveBudgets,
     injectSprite, renderSidebar, startTour, initCurrencySelect, showNotice, showToast, initToast,

@@ -209,6 +209,7 @@
           <label for="f-amount" id="f-amount-label">Amount</label>
           <input id="f-amount" name="amount" type="text" inputmode="decimal" autocomplete="off"
             placeholder="0.00" aria-describedby="f-amount-error" required />
+          <div class="amount-presets" id="amount-presets" role="group" aria-label="Quick amounts"></div>
           <small class="field-error" id="f-amount-error"></small>
         </div>
 
@@ -520,6 +521,7 @@
           state.originalAmountText = editing ? FT.toShownText(editing.amount) : "";
           fields.amount.value = state.originalAmountText;
           $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+          renderPresets();
           $("f-debt").replaceChildren();
           syncCategoryField();
           if (editing && editing.debtId) {
@@ -655,6 +657,30 @@
           else if (event.target === dialog) closeDrawer(); // click on the backdrop
         });
         $("type-options").addEventListener("change", syncCategoryField);
+
+        /* Quick-fill amounts: each tap adds to the amount (10 + 10 = 20) */
+        function renderPresets() {
+          $("amount-presets").replaceChildren(
+            ...FT.presetAmounts().map(({ value, short, label }) => {
+              const button = el("button", "", short);
+              button.type = "button";
+              button.dataset.value = value;
+              button.setAttribute("aria-label", `Add ${label}`);
+              return button;
+            }),
+          );
+        }
+        $("amount-presets").addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-value]");
+          if (!button) return;
+          // Start from what's in the field; empty or unreadable text counts as 0
+          const current = Number(fields.amount.value.trim().replace(/,/g, ""));
+          const places = FT.decimals();
+          const factor = 10 ** places;
+          const total = Math.round(((Number.isFinite(current) && current > 0 ? current : 0) + Number(button.dataset.value)) * factor) / factor;
+          fields.amount.value = total.toFixed(places);
+          setFieldError(fields.amount, "");
+        });
         [fields.amount, fields.description, fields.date].forEach((input) =>
           input.addEventListener("input", () => setFieldError(input, "")),
         );
@@ -693,7 +719,10 @@
           FT.initToast();
           FT.initCurrencySelect($("currency"), () => {
             renderAll();
-            if (dialog.open) $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+            if (dialog.open) {
+              $("f-amount-label").textContent = `Amount (${FT.currencySymbol()})`;
+              renderPresets();
+            }
           });
           buildFormOptions();
 
