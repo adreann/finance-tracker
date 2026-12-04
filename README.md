@@ -78,6 +78,8 @@ python -m http.server 5520
 
 Then open http://localhost:5520.
 
+When you change anything in `finance/`, bump the `?v=` number on its `<script>` and `<link>` tags in every page, so browsers load the new file instead of a cached copy.
+
 ## Project structure
 
 ```
