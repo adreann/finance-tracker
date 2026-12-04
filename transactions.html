@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Add, edit and review your transactions in Finance Tracker." />
     <title>Transactions | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -309,7 +310,7 @@
         }
 
         function renderMonthTabs() {
-          const months = FT.trackedMonths().map((ym) => ({ id: ym, label: FT.monthLong(ym) }));
+          const months = FT.trackedMonths(state.list).map((ym) => ({ id: ym, label: FT.monthLong(ym) }));
           pressedButtons($("month-group"), months, (id) => id === state.month, "month");
         }
 
@@ -560,7 +561,7 @@
           else if (description.length > 60) errors.description = "Keep the description to 60 characters or fewer.";
 
           if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = "Pick a date.";
-          else if (date < TRACK_START || date > TODAY) errors.date = `Pick a date from ${FT.dayMonth(TRACK_START)} to ${FT.dayMonth(TODAY)}.`;
+          else if (date < TRACK_START || date > TODAY) errors.date = "Pick a date from 2000 up to today.";
 
           if (!Object.hasOwn(TX_TYPES, type) || (!TX_TYPES[type].category && !FT.SPEND_CATEGORIES.includes(category))) {
             errors.form = "Choose a type and category from the list.";

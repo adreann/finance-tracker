@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Plan your month with envelope budgets in Finance Tracker." />
     <title>Budgets | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -224,7 +225,7 @@
         }
 
         const previousMonth = () => {
-          const months = FT.trackedMonths();
+          const months = FT.trackedMonths(state.transactions, state.budgets);
           const index = months.indexOf(state.month);
           return index > 0 ? months[index - 1] : null;
         };
@@ -265,7 +266,7 @@
         /* ---------- Render ---------- */
         function renderMonthTabs() {
           $("month-group").replaceChildren(
-            ...FT.trackedMonths().map((ym) => {
+            ...FT.trackedMonths(state.transactions, state.budgets).map((ym) => {
               const button = el("button", "", FT.monthLong(ym));
               button.type = "button";
               button.dataset.month = ym;

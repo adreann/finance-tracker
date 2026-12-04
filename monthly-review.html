@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Compare two months side by side and see how your month went in Finance Tracker." />
     <title>Monthly review | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -248,15 +249,13 @@
         const { $, el, icon, money, roundMoney, sum, TODAY } = FT;
 
         const CURRENT_MONTH = TODAY.slice(0, 7);
-        // Imported months first, then the tracked ones, oldest to newest
-        const ALL_MONTHS = [...new Set([...FT.HISTORY.map((h) => h.month), ...FT.trackedMonths()])].sort();
+        // Every month from the first one with data to this month, oldest to newest (set in init)
+        let ALL_MONTHS = [];
         const state = { transactions: [], budgets: {}, a: "", b: "" };
 
         /* ---------- Derived data ---------- */
-        /** Totals for a month. Imported months only know spent and saved. */
+        /** Totals for a month, from the saved transactions. */
         function monthTotals(ym) {
-          const imported = FT.HISTORY.find((h) => h.month === ym);
-          if (imported) return { tracked: false, in: null, out: imported.spent, saved: imported.saved };
           const totals = FT.flowTotals(state.transactions.filter((t) => t.date.startsWith(ym)));
           return { tracked: true, in: totals.in, out: totals.out, saved: totals.saved };
         }
@@ -391,12 +390,6 @@
         function renderBudgetTable() {
           const body = $("budget-body");
           const name = FT.monthLong(state.a);
-          if (!monthTotals(state.a).tracked) {
-            const box = el("div", "empty");
-            box.append(el("p", "", `${name} was imported as monthly totals, so there's no category breakdown.`));
-            body.replaceChildren(box);
-            return;
-          }
           const rows = budgetRows(state.a);
           if (!rows.length) {
             const box = el("div", "empty");
@@ -479,10 +472,7 @@
           a.append(swatch("--green-deep"), document.createTextNode(FT.monthShort(state.a)));
           const b = el("span");
           b.append(swatch("--green"), document.createTextNode(FT.monthShort(state.b)));
-          const imported = FT.HISTORY.length
-            ? el("span", "", `${FT.monthShort(FT.HISTORY[0].month)}–${FT.monthShort(FT.HISTORY[FT.HISTORY.length - 1].month)} are imported totals`)
-            : null;
-          $("legend").replaceChildren(...[a, b, imported].filter(Boolean));
+          $("legend").replaceChildren(a, b);
         }
 
         function renderAll() {
@@ -524,6 +514,7 @@
           state.budgets = budgets.budgets;
           const warning = transactions.warning || budgets.warning;
           if (warning) FT.showNotice(warning);
+          ALL_MONTHS = FT.trackedMonths(state.transactions, state.budgets);
 
           // Default: the last finished month, compared with the one before it
           state.a = previousOf(CURRENT_MONTH);

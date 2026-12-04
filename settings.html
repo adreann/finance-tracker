@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Your name, currency, theme and data backups in Finance Tracker." />
     <title>Settings | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -252,10 +253,10 @@
             </div>
             <div class="setting is-danger">
               <div class="setting-text">
-                <h3>Start over with sample data</h3>
+                <h3>Delete all data</h3>
                 <small>Deletes your transactions, debts and budgets in this browser. Download a backup first.</small>
               </div>
-              <button type="button" class="btn btn-danger" id="reset">Reset to sample data</button>
+              <button type="button" class="btn btn-danger" id="reset">Delete all data</button>
             </div>
           </section>
 
@@ -265,7 +266,7 @@
             <div class="about">
               <p>Finance Tracker is a portfolio project: a private, local-first way to track spending, savings, budgets and debts.</p>
               <p>Your data never leaves this browser. There are no accounts, no tracking and no server.</p>
-              <p>Exchange rates are fixed demo values. The sample data starts on 1 November 2026.</p>
+              <p>Exchange rates are fixed demo values, not live ones.</p>
               <p><a href="index.html">Back to the Finance Tracker home page</a></p>
             </div>
           </section>
@@ -587,9 +588,9 @@
 
         $("reset").addEventListener("click", async () => {
           const ok = await confirmAction(
-            "Reset to sample data?",
-            "Your transactions, debts and budgets in this browser are replaced with the sample data. You can undo this right after, but download a backup first to be safe.",
-            "Reset to sample data",
+            "Delete all data?",
+            "Your transactions, debts and budgets in this browser are deleted, so every page starts empty. You can undo this right after, but download a backup first to be safe.",
+            "Delete all data",
             true,
           );
           if (!ok) return;
@@ -600,7 +601,7 @@
           }
           loadData();
           renderData();
-          FT.showToast("Sample data restored", {
+          FT.showToast("All data deleted", {
             label: "Undo",
             onClick: () => {
               FT.saveAll(before);

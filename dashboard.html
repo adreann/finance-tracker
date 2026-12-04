@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Your Finance Tracker dashboard: spending, savings, debts and latest transactions." />
     <title>Dashboard | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -398,7 +399,7 @@
       (() => {
         "use strict";
         const FT = window.FT;
-        const { $, el, svgEl, icon, roundMoney, sum, money, TX_TYPES, TODAY, TRACK_START } = FT;
+        const { $, el, svgEl, icon, roundMoney, sum, money, TX_TYPES, TODAY } = FT;
 
         const RANGES = [
           { id: "month", label: "This month", span: "this month" },
@@ -420,22 +421,21 @@
         const rangeSpan = () => RANGES.find((r) => r.id === state.range).span;
 
         /* ---------- Derived data ---------- */
-        // Imported history only has monthly totals, so split them into categories
-        function splitSpending(spent) {
-          const rest = Math.max(spent - 1200, 0);
-          const groceries = roundMoney(rest * 0.45);
-          const utilities = roundMoney(rest * 0.25);
-          const dining = roundMoney(rest * 0.18);
-          return {
-            Housing: Math.min(spent, 1200),
-            Groceries: groceries,
-            Utilities: utilities,
-            "Dining out": dining,
-            Transport: roundMoney(rest - groceries - utilities - dining),
-          };
+        // "YYYY-MM" moved by a number of months (negative goes back)
+        function shiftMonth(ym, delta) {
+          const [y, m] = ym.split("-").map(Number);
+          const index = y * 12 + (m - 1) + delta;
+          return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
         }
 
-        // Months since tracking started come from the actual transactions
+        // Every month from one "YYYY-MM" to another, inclusive
+        function monthRange(from, to) {
+          const months = [];
+          for (let ym = from; ym <= to; ym = shiftMonth(ym, 1)) months.push(ym);
+          return months;
+        }
+
+        // A month's totals, from the saved transactions
         function trackedMonth(ym) {
           const list = state.transactions.filter((t) => t.date.startsWith(ym));
           const totals = FT.flowTotals(list);
@@ -446,16 +446,11 @@
           return { month: ym, spent: totals.spent, saved: totals.saved, categories, partial: ym === TODAY.slice(0, 7) };
         }
 
-        function allMonths() {
-          return FT.HISTORY
-            .map((m) => ({ ...m, categories: splitSpending(m.spent), partial: false }))
-            .concat(FT.trackedMonths().map(trackedMonth));
-        }
-
+        // Calendar months for each range, ending this month (empty months count as zero)
         function monthsFor(range) {
-          const months = allMonths();
-          if (range === "month") return months.slice(-1);
-          return range === "6m" ? months.slice(-6) : months;
+          const now = TODAY.slice(0, 7);
+          const from = range === "month" ? now : range === "6m" ? shiftMonth(now, -5) : `${now.slice(0, 4)}-01`;
+          return monthRange(from, now).map(trackedMonth);
         }
 
         function totalsFor(range) {
@@ -520,7 +515,8 @@
           let spentChip;
           let savedChip;
           if (state.range === "6m") {
-            const earlier = allMonths().slice(-12, -6);
+            const now = TODAY.slice(0, 7);
+            const earlier = monthRange(shiftMonth(now, -11), shiftMonth(now, -6)).map(trackedMonth);
             const period = `${FT.monthShort(earlier[0].month)} to ${FT.monthShort(earlier[earlier.length - 1].month)}`;
             spentChip = compareChip(totals.spent, sum(earlier, (m) => m.spent), false, period);
             savedChip = compareChip(totals.saved, sum(earlier, (m) => m.saved), true, period);
@@ -602,7 +598,7 @@
 
           if (!(max > 0)) {
             chartModel = null;
-            chart.replaceChildren(emptyWithLink(`Nothing spent or saved ${rangeSpan()} yet.`));
+            chart.replaceChildren(emptyWithLink(`Nothing spent or saved ${state.range === "6m" ? "in the " : ""}${rangeSpan()} yet.`));
             return;
           }
 
@@ -755,7 +751,7 @@
           const totals = totalsFor(state.range);
 
           if (totals.spent <= 0) {
-            body.replaceChildren(emptyWithLink(`No spending recorded ${rangeSpan()} yet.`));
+            body.replaceChildren(emptyWithLink(`No spending recorded ${state.range === "6m" ? "in the " : ""}${rangeSpan()} yet.`));
             return;
           }
 

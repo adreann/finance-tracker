@@ -5,10 +5,13 @@ window.FT = (() => {
   "use strict";
 
   /* ---------- Dates ---------- */
-  // Demo "today". Tracking in the app starts on 1 Nov; earlier months are
-  // imported monthly totals (HISTORY) with no individual transactions.
-  const TODAY = "2026-12-03";
-  const TRACK_START = "2026-11-01";
+  // Today on this device, as "YYYY-MM-DD" (local time, not UTC)
+  const TODAY = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  })();
+  // Earliest date a transaction or payment can have
+  const TRACK_START = "2000-01-01";
 
   /* ---------- Storage keys ---------- */
   const STORAGE_KEY = "ft-transactions-v1";
@@ -38,44 +41,6 @@ window.FT = (() => {
     collected: { label: "Collected", chip: "", sign: 1, flow: "in", icon: "i-handshake", category: "Owed to me" },
   };
 
-  // Imported monthly totals from before tracking started
-  const HISTORY = [
-    ["2026-01", 3200, 900], ["2026-02", 2800, 1150], ["2026-03", 3400, 760],
-    ["2026-04", 2700, 1230], ["2026-05", 3000, 1000], ["2026-06", 2900, 1120],
-    ["2026-07", 3120, 1080], ["2026-08", 2890, 1310], ["2026-09", 3340, 860],
-    ["2026-10", 2760, 1440],
-  ].map(([month, spent, saved]) => ({ month, spent, saved }));
-
-  const tx = (id, date, description, type, amount, category, debtId) => {
-    const record = { id, date, description, type, amount, category: category || TX_TYPES[type].category };
-    if (debtId) record.debtId = debtId;
-    return record;
-  };
-  const SAMPLE_TRANSACTIONS = [
-    tx("n01", "2026-11-01", "Salary", "income", 4200),
-    tx("n02", "2026-11-01", "Rent", "spent", 1200, "Housing"),
-    tx("n03", "2026-11-01", "Moved to savings", "saved", 1000),
-    tx("n04", "2026-11-04", "Corner Fresh Market", "spent", 186.4, "Groceries"),
-    tx("n05", "2026-11-08", "Electricity bill", "spent", 142.3, "Utilities"),
-    tx("n06", "2026-11-10", "Phone and internet", "spent", 129, "Utilities"),
-    tx("n07", "2026-11-14", "Weekend groceries", "spent", 214.6, "Groceries"),
-    tx("n08", "2026-11-15", "Car loan payment", "debtPaid", 820, "", "carloan"),
-    tx("n09", "2026-11-16", "Dinner with friends", "spent", 96.8, "Dining out"),
-    tx("n10", "2026-11-18", "Mei Ling paid you back", "collected", 250, "", "meiling"),
-    tx("n11", "2026-11-20", "Petrol", "spent", 120, "Transport"),
-    tx("n12", "2026-11-22", "Night market", "spent", 58.2, "Groceries"),
-    tx("n13", "2026-11-25", "Lunch at work", "spent", 64.4, "Dining out"),
-    tx("n14", "2026-11-28", "E-hailing rides", "spent", 50, "Transport"),
-    tx("n15", "2026-11-30", "Moved to savings", "saved", 938.3),
-    tx("d01", "2026-12-01", "Salary", "income", 4200),
-    tx("d02", "2026-12-01", "Rent", "spent", 1200, "Housing"),
-    tx("d03", "2026-12-01", "Moved to savings", "saved", 600),
-    tx("d04", "2026-12-02", "Corner Fresh Market", "spent", 45.4, "Groceries"),
-    tx("d05", "2026-12-02", "Car loan payment", "debtPaid", 820, "", "carloan"),
-    tx("d06", "2026-12-03", "Aiman paid you back", "collected", 150, "", "aiman"),
-    tx("d07", "2026-12-03", "E-hailing ride", "spent", 18.5, "Transport"),
-  ];
-
   /* Debts. paidBefore = paid before tracking started; later payments are
      transactions ("collected" / "debtPaid") linked by debtId.
      direction: "owedToMe" (they pay me) or "iOwe" (I pay). */
@@ -83,18 +48,6 @@ window.FT = (() => {
     owedToMe: { label: "Owed to me", chip: "They pay me", tone: "", txType: "collected", action: "Mark repaid" },
     iOwe: { label: "I owe", chip: "I pay", tone: "chip-warn", txType: "debtPaid", action: "Record payment" },
   };
-  const SAMPLE_DEBTS = [
-    { id: "aiman", direction: "owedToMe", name: "Aiman", total: 500, paidBefore: 200, due: "2026-12-15", monthly: 0 },
-    { id: "meiling", direction: "owedToMe", name: "Mei Ling", total: 400, paidBefore: 0, due: "2026-12-20", monthly: 0 },
-    { id: "daniel", direction: "owedToMe", name: "Daniel", total: 250, paidBefore: 100, due: "2026-11-30", monthly: 0 },
-    { id: "carloan", direction: "iOwe", name: "Car loan", total: 32000, paidBefore: 11960, due: "2026-12-28", monthly: 820 },
-    { id: "studyloan", direction: "iOwe", name: "Study loan", total: 15000, paidBefore: 5150, due: "2026-12-25", monthly: 450 },
-    { id: "creditcard", direction: "iOwe", name: "Credit card", total: 620, paidBefore: 0, due: "2026-12-18", monthly: 0 },
-  ];
-
-  // Envelope budgets: { "YYYY-MM": { category: planned amount in MYR } }
-  const SAMPLE_ENVELOPES = { Housing: 1200, Groceries: 700, Utilities: 300, "Dining out": 250, Transport: 200, Shopping: 150, Health: 100 };
-  const SAMPLE_BUDGETS = { "2026-11": { ...SAMPLE_ENVELOPES }, "2026-12": { ...SAMPLE_ENVELOPES } };
 
   const NAV = [
     { id: "dashboard", label: "Dashboard", icon: "i-dashboard", href: "dashboard.html" },
@@ -176,11 +129,17 @@ window.FT = (() => {
     return new Date(Date.UTC(y, m, Math.min(d, lastDay))).toISOString().slice(0, 10);
   }
 
-  // Every month from TRACK_START to TODAY, as "YYYY-MM"
-  function trackedMonths() {
+  /** Every month from the first one with data to this month, as "YYYY-MM".
+      Always includes last month too, so there are two months to compare. */
+  function trackedMonths(transactions = [], budgets = {}) {
     const months = [];
-    let [y, m] = TRACK_START.slice(0, 7).split("-").map(Number);
     const end = TODAY.slice(0, 7);
+    const [endY, endM] = end.split("-").map(Number);
+    const lastMonth = endM === 1 ? `${endY - 1}-12` : `${endY}-${String(endM - 1).padStart(2, "0")}`;
+    const first = [lastMonth, ...transactions.map((t) => t.date.slice(0, 7)), ...Object.keys(budgets)]
+      .filter((ym) => ym >= TRACK_START.slice(0, 7))
+      .sort()[0];
+    let [y, m] = first.split("-").map(Number);
     for (;;) {
       const ym = `${y}-${String(m).padStart(2, "0")}`;
       months.push(ym);
@@ -303,33 +262,26 @@ window.FT = (() => {
     return parsed;
   }
 
-  // Lists saved before debts existed lack the sample payments' debt links
-  const SAMPLE_LINKS = new Map(SAMPLE_TRANSACTIONS.filter((t) => t.debtId).map((t) => [t.id, t]));
-  function linkSampleDebt(t) {
-    const sample = SAMPLE_LINKS.get(t.id);
-    return !t.debtId && sample && sample.type === t.type ? { ...t, debtId: sample.debtId } : t;
-  }
-
-  /** Returns { list, warning }. Falls back to the sample data when nothing is saved. */
+  /** Returns { list, warning }. Starts empty when nothing is saved. */
   function loadTransactions() {
     try {
       let stored = readList(STORAGE_KEY);
       if (!stored) {
         // One-time move of transactions added on the old dashboard
         const legacy = readList(LEGACY_KEY);
-        if (!legacy) return { list: SAMPLE_TRANSACTIONS.map(clean), warning: "" };
-        stored = SAMPLE_TRANSACTIONS.concat(legacy);
+        if (!legacy) return { list: [], warning: "" };
+        stored = legacy;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(stored.filter(isValidTransaction).map(clean)));
         localStorage.removeItem(LEGACY_KEY);
       }
-      const valid = stored.filter(isValidTransaction).map(clean).map(linkSampleDebt);
+      const valid = stored.filter(isValidTransaction).map(clean);
       const warning = valid.length === stored.length ? "" : "Some saved transactions couldn't be read and were skipped.";
       return { list: valid, warning };
     } catch (error) {
       if (error && error.name === "SecurityError") {
-        return { list: SAMPLE_TRANSACTIONS.map(clean), warning: "" }; // storage blocked: sample data only
+        return { list: [], warning: "" }; // storage blocked: start empty
       }
-      return { list: SAMPLE_TRANSACTIONS.map(clean), warning: "Your saved transactions couldn't be read, so the sample data is shown." };
+      return { list: [], warning: "Your saved transactions couldn't be read." };
     }
   }
 
@@ -364,16 +316,16 @@ window.FT = (() => {
     id: d.id, direction: d.direction, name: d.name, total: d.total, paidBefore: d.paidBefore, due: d.due, monthly: d.monthly,
   });
 
-  /** Returns { list, warning }. Falls back to the sample debts when nothing is saved. */
+  /** Returns { list, warning }. Starts empty when nothing is saved. */
   function loadDebts() {
     try {
       const stored = readList(DEBTS_KEY);
-      if (!stored) return { list: SAMPLE_DEBTS.map(cleanDebt), warning: "" };
+      if (!stored) return { list: [], warning: "" };
       const valid = stored.filter(isValidDebt).map(cleanDebt);
       return { list: valid, warning: valid.length === stored.length ? "" : "Some saved debts couldn't be read and were skipped." };
     } catch (error) {
-      if (error && error.name === "SecurityError") return { list: SAMPLE_DEBTS.map(cleanDebt), warning: "" };
-      return { list: SAMPLE_DEBTS.map(cleanDebt), warning: "Your saved debts couldn't be read, so the sample debts are shown." };
+      if (error && error.name === "SecurityError") return { list: [], warning: "" };
+      return { list: [], warning: "Your saved debts couldn't be read." };
     }
   }
 
@@ -405,17 +357,16 @@ window.FT = (() => {
     return { result, skipped };
   }
 
-  /** Returns { budgets, warning }. Falls back to the sample envelopes when nothing is saved. */
+  /** Returns { budgets, warning }. Starts empty when nothing is saved. */
   function loadBudgets() {
-    const sample = () => JSON.parse(JSON.stringify(SAMPLE_BUDGETS));
     try {
       const raw = localStorage.getItem(BUDGETS_KEY);
-      if (!raw) return { budgets: sample(), warning: "" };
+      if (!raw) return { budgets: {}, warning: "" };
       const { result, skipped } = cleanBudgets(JSON.parse(raw));
       return { budgets: result, warning: skipped ? "Some saved budgets couldn't be read and were skipped." : "" };
     } catch (error) {
-      if (error && error.name === "SecurityError") return { budgets: sample(), warning: "" };
-      return { budgets: sample(), warning: "Your saved budgets couldn't be read, so the sample budgets are shown." };
+      if (error && error.name === "SecurityError") return { budgets: {}, warning: "" };
+      return { budgets: {}, warning: "Your saved budgets couldn't be read." };
     }
   }
 
@@ -566,7 +517,7 @@ window.FT = (() => {
     return saveTransactions(transactions) && saveDebts(debts) && saveBudgets(budgets);
   }
 
-  /** Forgets saved data so every page shows the sample data again. */
+  /** Forgets saved data so every page starts empty again. */
   function resetData() {
     try {
       [STORAGE_KEY, DEBTS_KEY, BUDGETS_KEY, LEGACY_KEY].forEach((key) => localStorage.removeItem(key));
@@ -812,7 +763,7 @@ window.FT = (() => {
   }
 
   return {
-    TODAY, TRACK_START, CURRENCIES, SPEND_CATEGORIES, TX_TYPES, HISTORY, DEBT_DIRECTIONS,
+    TODAY, TRACK_START, CURRENCIES, SPEND_CATEGORIES, TX_TYPES, DEBT_DIRECTIONS,
     $, el, svgEl, icon, roundMoney, sum,
     dayMonth, weekdayDate, monthShort, monthLong, daysBetween, addDays, addMonth, trackedMonths,
     settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol,

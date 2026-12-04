@@ -27,9 +27,11 @@ No account, no server, no tracking.
 | **Budgets** | A monthly envelope for each category, showing what's left. Move money between envelopes. |
 | **Debts** | Who owes you and what you owe, grouped by due date. Overdue debts are marked in red. |
 | **Monthly review** | Compare a month with the one before. |
-| **Settings** | Name, currency, theme, animations, backup and restore, and the quick tour. |
+| **Settings** | Name, currency, theme, animations, backup and restore, delete all data, and the quick tour. |
 
 ## Screenshots
+
+<sub>Shown with example data.</sub>
 
 <table>
   <tr>
@@ -55,7 +57,7 @@ No account, no server, no tracking.
 ## Highlights
 
 - **Private by design.** Everything is saved in your browser's `localStorage`. Nothing is sent anywhere.
-- **Sample data on first visit,** so every page has something to show straight away.
+- **Starts empty.** Every page shows a clear empty state until you add your first transaction, budget or debt.
 - **A quick tour** the first time you open the app. You can show it again from Settings.
 - **Scroll and text animations** with GSAP and ScrollTrigger: headings rise word by word, cards fade in as you scroll, and the home page's product tabs move with the scroll and fill a progress bar.
 - **Light and dark themes,** plus a collapsible sidebar.
