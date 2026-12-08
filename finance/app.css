@@ -27,9 +27,11 @@
 
   /* The one ember field per page, and the chart series */
   --ember: #6fdc9c;
-  --ember-hover: #b8340b;
-  --on-ember: #ffffff;
-  --ember-line: rgba(255, 255, 255, 0.22); /* grid lines and dividers on ember */
+  --ember-hover: #58c487;
+  --on-ember: #0a2615; /* dark green: 9.6:1 on the mint field */
+  --ember-line: rgba(10, 38, 21, 0.24); /* grid lines and dividers on ember */
+  --ember-wash: rgba(10, 38, 21, 0.12); /* soft fills on ember */
+  --saved-on-ember: #8a5a00; /* the saved series where it sits on the mint field (3.5:1) */
   --saffron: #ffc23d;
   --on-saffron: #1b1300;
   --series-3: #f6f4f3;

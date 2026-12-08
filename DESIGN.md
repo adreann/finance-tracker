@@ -3,7 +3,7 @@
 Scope: the six app pages (dashboard, transactions, budgets, debts, monthly review, settings), styled by `finance/app.css`. The landing page (`index.html`) has its own world and is out of scope.
 
 ## Thesis
-The month reads like a trading desk. Each page is dark and quiet, and it has one drenched ember panel that holds its key story. Reference: Dribbble "Investment Dashboard" (pinned 2026-12-08).
+The month reads like a trading desk. Each page is dark and quiet, and it has one drenched mint panel that holds its key story. Reference: Dribbble "Investment Dashboard" (pinned 2026-12-08).
 
 ## Colour (dark is the default; light mirrors it)
 | Token | Dark | Role |
@@ -13,7 +13,7 @@ The month reads like a trading desk. Each page is dark and quiet, and it has one
 | `--tile` | #1c1c1c | Tiles, inputs and tracks inside a panel |
 | `--ink` / `--text` / `--muted` | #f6f4f3 / #c4bfb9 / #918b85 | Text levels |
 | `--accent` | #f6f4f3 | White pill: active nav, primary button, selected segment |
-| `--ember` | #d23d0e | Only one ember field per page (white text, 4.75:1) |
+| `--ember` | #6fdc9c | Only one mint field per page (dark green `--on-ember` #0a2615 text, 9.6:1; saved series on it `--saved-on-ember` #8a5a00) |
 | `--saffron` | #ffc23d | Second chart series, budget fills |
 | `--series-3/4` | #f6f4f3 / #5b5753 | Third and fourth series |
 | `--gain`, `--warn`, `--danger` | mint / amber / coral | Status only, never decoration |
