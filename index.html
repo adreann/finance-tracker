@@ -1376,6 +1376,10 @@
       }
 
       .arc-pill {
+        /* It overlaps the arc's bottom fade, so keep it above that layer; otherwise it
+           drops under the fade once the reveal animation clears its transform. */
+        position: relative;
+        z-index: 1;
         margin-top: calc(var(--u) * -4);
         padding: calc(var(--u) * 0.7) calc(var(--u) * 1.6);
         font-size: var(--fs-sm);
