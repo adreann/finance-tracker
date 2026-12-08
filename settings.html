@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="finance/app.css?v=20261204" />
-    <script src="finance/theme.js?v=20261204"></script>
+    <link rel="stylesheet" href="finance/app.css?v=20261208" />
+    <script src="finance/theme.js?v=20261208"></script>
     <style>
       /* ---------- Tabs + panel ---------- */
       .settings {
@@ -19,10 +19,14 @@
         gap: calc(var(--u) * 2);
       }
       .tabs {
-        flex: 0 0 calc(var(--u) * 13);
+        flex: 0 0 calc(var(--u) * 14);
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.3);
+        gap: calc(var(--u) * 0.2);
+        padding: calc(var(--u) * 0.4);
+        border: var(--line-w) solid var(--line-soft);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
       }
       .tabs button {
         display: flex;
@@ -30,15 +34,16 @@
         gap: calc(var(--u) * 0.7);
         padding: calc(var(--u) * 0.7) calc(var(--u) * 1);
         border: 0;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         background: transparent;
+        color: var(--text);
         font-weight: 500;
         text-align: left;
         white-space: nowrap;
         transition: background-color 0.15s ease-out, color 0.15s ease-out;
       }
-      .tabs button:hover { background: var(--hover); color: var(--ink); }
-      .tabs button[aria-selected="true"] { background: var(--canvas); color: var(--ink); }
+      .tabs button:hover { background: var(--tile); color: var(--ink); }
+      .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 
       .panel {
         flex: 1;
@@ -56,9 +61,10 @@
         display: flex;
         align-items: center;
         gap: calc(var(--u) * 1.4);
-        padding: calc(var(--u) * 1.1) calc(var(--u) * 1.3);
-        border: var(--line-w) solid var(--line);
-        border-radius: var(--radius);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.4);
+        border: var(--line-w) solid var(--line-soft);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
       }
       .setting-text {
         flex: 1;
@@ -69,7 +75,7 @@
       }
       .setting-text label, .setting-text h3 { color: var(--ink); font-weight: 500; }
       .setting-text small { color: var(--muted); }
-      .setting.is-danger { border-color: var(--warn-soft); background: var(--warn-bg); }
+      .setting.is-danger { border-color: var(--warn-soft); background: color-mix(in srgb, var(--warn) 7%, var(--panel)); }
       .setting .field-error:empty { display: none; }
       .setting form { display: flex; gap: calc(var(--u) * 0.5); }
       .setting input[type="text"] { width: calc(var(--u) * 14); }
@@ -100,10 +106,10 @@
         width: calc(var(--u) * 1.2);
         height: calc(var(--u) * 1.2);
         border-radius: 50%;
-        background: var(--on-dark);
+        background: #fff;
         transition: transform 0.2s var(--ease-out);
       }
-      .switch:checked { background: var(--green-deep); }
+      .switch:checked { background: var(--ember); }
       .switch:checked::after { transform: translateX(calc(var(--u) * 1.3)); }
 
       /* Data counts */
@@ -116,26 +122,32 @@
         flex: 1 1 calc(25% - var(--u) * 0.6);
         display: flex;
         flex-direction: column;
-        padding: calc(var(--u) * 1) calc(var(--u) * 1.2);
-        border-radius: var(--radius);
-        background: var(--canvas);
+        gap: calc(var(--u) * 0.2);
+        padding: calc(var(--u) * 1.1) calc(var(--u) * 1.3);
+        border: var(--line-w) solid var(--line-soft);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
       }
+      .counts small { color: var(--muted); }
       .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
       .about { display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); }
-      .about a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--lime); }
+      .about { padding: calc(var(--u) * 1.4); border: var(--line-w) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--panel); }
+      .about a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ember); text-underline-offset: calc(var(--u) * 0.25); }
 
       /* Confirm dialog */
       .confirm {
         width: min(92vw, calc(var(--u) * 34));
         padding: calc(var(--u) * 1.6);
-        border: 0;
-        border-radius: var(--radius);
-        background: var(--white);
+        border: var(--line-w) solid var(--line);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
         color: var(--text);
         box-shadow: var(--shadow);
       }
-      .confirm::backdrop { background: rgba(10, 12, 11, 0.45); }
+      .confirm[open] { animation: confirm-in 0.25s var(--ease-out); }
+      @keyframes confirm-in { from { opacity: 0; transform: translateY(calc(var(--u) * 0.6)) scale(0.98); } }
+      .confirm::backdrop { background: var(--scrim); }
       .confirm form { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
       .confirm .drawer-actions { justify-content: flex-end; }
 
@@ -291,7 +303,7 @@
       <button type="button" class="toast-action" id="toast-action" hidden></button>
     </div>
 
-    <script src="finance/app.js?v=20261204"></script>
+    <script src="finance/app.js?v=20261208"></script>
     <script>
       (() => {
         "use strict";
@@ -404,7 +416,7 @@
 
         /* ---------- Appearance ---------- */
         function renderThemeOptions() {
-          const current = FT.getPref("theme") || "light";
+          const current = FT.getPref("theme") || window.FTTheme.defaultTheme();
           $("theme-options").replaceChildren(
             ...window.FTTheme.THEMES.map((theme) => {
               const label = el("label", "type-option");
@@ -421,7 +433,7 @@
         $("theme-options").addEventListener("change", (event) => {
           const theme = event.target.value;
           if (!window.FTTheme.THEMES.includes(theme)) return;
-          if (!FT.setPref("theme", theme === "light" ? "" : theme)) {
+          if (!FT.setPref("theme", theme)) {
             FT.showNotice("This browser blocked saving, so the theme resets when you reload.");
             document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
             return;
@@ -429,6 +441,8 @@
           window.FTTheme.apply();
           FT.showToast(`Theme: ${THEME_LABELS[theme]}`);
         });
+        // The switch in the top bar changes the theme too: keep these options in step
+        document.addEventListener("ft-theme-change", renderThemeOptions);
 
         function renderMotionOptions() {
           const saved = FT.getPref("motion");
@@ -641,6 +655,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261207"></script>
+    <script src="finance/motion.js?v=20261208"></script>
   </body>
 </html>

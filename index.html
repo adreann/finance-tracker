@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script src="finance/theme.js?v=20261204"></script>
+    <script src="finance/theme.js?v=20261208"></script>
     <style>
       /* =========================================================
          Design tokens
@@ -2658,15 +2658,36 @@
         netLines.setAttribute("viewBox", `0 0 ${width} ${height}`);
         const paths = nodes.map((node, index) => {
           const { x, y } = nodePosition(index, nodes.length);
+          // The point on the ellipse is the centre of the node's icon, not of the whole
+          // node, so the label hangs below the icon and the line meets the icon itself.
+          const badge = node.querySelector(".icon");
+          // The icon is an SVG (no offsetWidth) and is the node's first child, so its centre
+          // sits one radius below the node's top. Computed sizes ignore the intro scale.
+          const radius = badge ? parseFloat(getComputedStyle(badge).width) / 2 || 0 : 0;
+          const anchor = badge ? parseFloat(getComputedStyle(node).paddingTop) + radius : node.offsetHeight / 2;
           node.style.left = `${x}%`;
           node.style.top = `${y}%`;
-          // A soft curve from the core out to the node
+          node.style.transform = `translate(-50%, ${-anchor}px)`;
+          // A soft S-curve from the core that meets the icon on its side facing the core, so
+          // it never runs through the label hanging below the icon.
           const x1 = width / 2;
           const y1 = height / 2;
-          const x2 = (x / 100) * width;
-          const y2 = (y / 100) * height;
+          const px = (x / 100) * width;
+          const py = (y / 100) * height;
+          const side = Math.sign(px - x1);
+          let d;
+          if (Math.abs(px - x1) < radius * 2) {
+            // Straight above or below the core (phones): a node below takes the line at
+            // the top of its icon; a node above takes it under its label.
+            const y2 = py > y1 ? py - radius : py - anchor + node.offsetHeight;
+            d = `M${x1} ${y1} L ${px} ${y2}`;
+          } else {
+            const x2 = px - side * radius;
+            const bend = (x1 + x2) / 2;
+            d = `M${x1} ${y1} C ${bend} ${y1} ${bend} ${py} ${x2} ${py}`;
+          }
           const path = document.createElementNS(SVG_NS, "path");
-          path.setAttribute("d", `M${x1} ${y1} Q ${(x1 + x2) / 2} ${y1} ${x2} ${y2}`);
+          path.setAttribute("d", d);
           path.setAttribute("pathLength", "1");
           path.setAttribute("class", "net-line");
           return path;
@@ -2842,6 +2863,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261207"></script>
+    <script src="finance/motion.js?v=20261208"></script>
   </body>
 </html>

@@ -78,6 +78,9 @@ window.FT = (() => {
     <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 14.5h3"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="m15.5 10-2 2 2 2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
   </svg>`;
 
   function injectSprite() {
@@ -597,9 +600,50 @@ window.FT = (() => {
       return li;
     });
     $("nav-list").replaceChildren(...items);
-    initSidebarToggle();
-    document.querySelectorAll(".avatar").forEach((avatar) => { avatar.textContent = initials(); });
+    renderBarTools();
     initTour();
+  }
+
+  /* Right end of the top bar: light / dark switch and the avatar, which opens Settings.
+     (The bar replaced the old collapsible sidebar, so there is nothing left to collapse.) */
+  function renderBarTools() {
+    const bar = document.querySelector(".sidebar");
+    if (!bar || bar.querySelector(".bar-tools")) return;
+    const tools = el("div", "bar-tools");
+
+    const theme = el("button", "icon-btn theme-toggle");
+    theme.type = "button";
+    const moon = icon("i-moon");
+    moon.classList.add("i-moon");
+    const sun = icon("i-sun");
+    sun.classList.add("i-sun");
+    theme.append(moon, sun);
+    const syncTheme = () => {
+      const dark = document.documentElement.dataset.theme !== "light";
+      theme.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      theme.title = theme.getAttribute("aria-label");
+    };
+    theme.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      if (setPref("theme", next) && window.FTTheme) window.FTTheme.apply();
+      else document.documentElement.dataset.theme = next; // saving blocked: this visit only
+      syncTheme();
+      document.dispatchEvent(new CustomEvent("ft-theme-change"));
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === PREF_KEYS.theme || event.key === null) syncTheme();
+    });
+    syncTheme();
+
+    // Pages ship a placeholder avatar in their header; it moves up here as a link
+    document.querySelectorAll(".top .avatar").forEach((old) => old.remove());
+    const avatar = el("a", "avatar", initials());
+    avatar.href = "settings.html";
+    avatar.setAttribute("aria-label", "Settings and your name");
+    avatar.title = "Settings";
+
+    tools.append(theme, avatar);
+    bar.append(tools);
   }
 
   /* ---------- First-visit tutorial ----------
@@ -726,44 +770,6 @@ window.FT = (() => {
   function startTour() {
     if (!tourDialog) tourDialog = buildTour();
     tourDialog.open();
-  }
-
-  /* Collapse the sidebar to an icon rail. finance/theme.js sets html[data-sidebar]
-     before paint; this adds the button and keeps its label and the link tooltips in step. */
-  function initSidebarToggle() {
-    const sidebar = document.querySelector(".sidebar");
-    if (!sidebar || sidebar.querySelector(".sidebar-toggle")) return;
-    const root = document.documentElement;
-    const button = el("button", "nav-item sidebar-toggle");
-    button.type = "button";
-    button.setAttribute("aria-controls", "nav-list");
-    const text = el("span", "");
-    button.append(icon("i-panel"), text);
-    sidebar.append(button);
-
-    const sync = () => {
-      const collapsed = root.dataset.sidebar === "collapsed";
-      const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
-      text.textContent = label;
-      button.setAttribute("aria-expanded", String(!collapsed));
-      button.title = collapsed ? label : "";
-      // Icon-only links get a hover tooltip; "coming soon" items keep theirs
-      sidebar.querySelectorAll(".nav-list a.nav-item").forEach((link) => {
-        link.title = collapsed ? link.querySelector("span").textContent : "";
-      });
-    };
-    button.addEventListener("click", () => {
-      const collapse = root.dataset.sidebar !== "collapsed";
-      if (collapse) root.dataset.sidebar = "collapsed";
-      else delete root.dataset.sidebar;
-      setPref("sidebar", collapse ? "collapsed" : "");
-      sync();
-    });
-    // theme.js (loaded first) updates data-sidebar when another tab changes it
-    window.addEventListener("storage", (event) => {
-      if (event.key === PREF_KEYS.sidebar || event.key === null) sync();
-    });
-    sync();
   }
 
   function initCurrencySelect(select, onChange) {

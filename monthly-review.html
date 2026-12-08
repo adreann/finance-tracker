@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="finance/app.css?v=20261204" />
-    <script src="finance/theme.js?v=20261204"></script>
+    <link rel="stylesheet" href="finance/app.css?v=20261208" />
+    <script src="finance/theme.js?v=20261208"></script>
     <style>
       /* ---------- Month pickers ---------- */
       .compare {
@@ -18,19 +18,26 @@
         align-items: center;
         flex-wrap: wrap;
         gap: calc(var(--u) * 0.6);
-        color: var(--ink);
+        width: max-content;
+        max-width: 100%;
+        padding: calc(var(--u) * 0.4) calc(var(--u) * 0.4) calc(var(--u) * 0.4) calc(var(--u) * 1.1);
+        border: var(--line-w) solid var(--line);
+        border-radius: var(--pill);
+        background: var(--panel);
+        color: var(--text);
       }
+      .compare select { border-radius: var(--pill); }
 
-      /* ---------- Verdict: one big word for the month ---------- */
+      /* ---------- Verdict: the page's ember panel, one big word for the month ---------- */
       .verdict {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: calc(var(--u) * 1) calc(var(--u) * 3);
-        padding: calc(var(--u) * 1.6) calc(var(--u) * 2);
-        border-radius: var(--radius);
-        background: var(--canvas);
-        color: var(--text);
+        gap: calc(var(--u) * 1.2) calc(var(--u) * 3);
+        padding: calc(var(--u) * 1.8) calc(var(--u) * 2);
+        border-radius: var(--radius-lg);
+        background: var(--ember);
+        color: var(--on-ember);
       }
       .verdict-word {
         display: flex;
@@ -39,62 +46,62 @@
       }
       /* The one oversized type in the app, asked for on purpose */
       .verdict h2 {
+        color: var(--on-ember);
         font-size: calc(var(--u) * 5.2);
+        font-weight: 500;
         line-height: 1;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.04em;
       }
       .verdict-why {
         flex: 1 1 calc(var(--u) * 24);
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.6);
+        gap: calc(var(--u) * 0.7);
+        padding-left: calc(var(--u) * 2.4);
+        border-left: var(--line-w) solid var(--ember-line);
       }
       .verdict-why p { color: inherit; font-weight: 500; }
       .checks {
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.35);
+        gap: calc(var(--u) * 0.4);
       }
       .checks li {
         display: flex;
         align-items: center;
-        gap: calc(var(--u) * 0.5);
+        gap: calc(var(--u) * 0.6);
       }
       .checks .icon {
-        padding: calc(var(--u) * 0.15);
+        padding: calc(var(--u) * 0.18);
         border-radius: 50%;
-        background: var(--white);
-        color: var(--ok);
+        background: #fff;
+        color: var(--ember);
       }
-      .checks .is-miss .icon { color: var(--warn); }
-
-      .verdict[data-tone="good"] { background: var(--green-deep); color: var(--on-green); }
-      .verdict[data-tone="good"] h2 { color: var(--lime); }
-      .verdict[data-tone="okay"] { background: var(--mint); color: var(--accent-text); }
-      .verdict[data-tone="bad"] { background: var(--warn-bg); color: var(--warn); }
-      .verdict[data-tone="bad"] h2 { color: var(--warn); }
+      .checks .is-miss .icon { background: rgba(255, 255, 255, 0.18); color: #fff; }
 
       /* ---------- Headline numbers ---------- */
       .kpis {
         display: flex;
         flex-wrap: wrap;
-        gap: calc(var(--u) * 1);
+        gap: var(--gap);
       }
       .kpis li {
-        flex: 1 1 calc(25% - var(--u) * 0.75);
+        flex: 1 1 calc(25% - var(--gap) * 0.75);
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.3);
-        padding: calc(var(--u) * 1.1) calc(var(--u) * 1.3);
-        border: var(--line-w) solid var(--line);
-        border-radius: var(--radius);
+        gap: calc(var(--u) * 0.35);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.4);
+        border: var(--line-w) solid var(--line-soft);
+        border-radius: var(--radius-lg);
+        background: var(--panel);
       }
+      .kpis small:first-child { color: var(--muted); }
 
       /* ---------- Table + chart ---------- */
       .split {
         display: flex;
         gap: var(--gap);
-        align-items: flex-start;
+        align-items: stretch;
       }
       .split > .card:first-child { flex: 1.3; }
       .split > .card:last-child { flex: 1; }
@@ -106,19 +113,22 @@
         color: var(--ink);
       }
       th {
-        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.6);
-        border-bottom: var(--line-w) solid var(--line-soft);
+        padding: calc(var(--u) * 0.5) calc(var(--u) * 0.6);
+        border-bottom: var(--line-w) solid var(--line);
         font-weight: 500;
         color: var(--muted);
         text-align: right;
         white-space: nowrap;
       }
       td {
-        padding: calc(var(--u) * 0.65) calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 0.6);
         border-bottom: var(--line-w) solid var(--line-soft);
         text-align: right;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
       }
+      tbody tr { transition: background-color 0.15s ease-out; }
+      tbody tr:hover { background: var(--tile); }
       th:first-child, td:first-child { text-align: left; }
       tfoot td { font-weight: 600; border-bottom: 0; }
       td.warn { color: var(--warn); }
@@ -127,8 +137,8 @@
       .year {
         display: flex;
         align-items: flex-end;
-        gap: calc(var(--u) * 0.5);
-        height: calc(var(--u) * 15);
+        gap: calc(var(--u) * 0.45);
+        height: calc(var(--u) * 16);
       }
       .year li {
         flex: 1;
@@ -143,12 +153,12 @@
       .year-fill {
         width: 100%;
         min-height: calc(var(--u) * 0.2);
-        border-radius: calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 0;
-        background: var(--mint);
+        border-radius: calc(var(--u) * 0.5) calc(var(--u) * 0.5) 0 0;
+        background: var(--tile) var(--hatch);
         transition: height 0.5s var(--ease-out);
       }
-      .year .is-b .year-fill { background: var(--green); }
-      .year .is-a .year-fill { background: var(--green-deep); }
+      .year .is-a .year-fill { background: var(--ember); }
+      .year .is-b .year-fill { background: var(--saffron); }
       .year small { color: var(--muted); }
       .year .is-a small, .year .is-b small { color: var(--ink); font-weight: 600; }
       .legend {
@@ -159,14 +169,19 @@
       }
       .legend span { display: flex; align-items: center; gap: calc(var(--u) * 0.4); }
 
-      .empty a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--lime); }
+      .empty a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ember); text-underline-offset: calc(var(--u) * 0.25); }
 
       /* ---------- Responsive ---------- */
       @media (max-width: 1279px) {
-        .split { flex-direction: column; align-items: stretch; }
+        .split { flex-direction: column; }
       }
       @media (max-width: 900px) {
-        .kpis li { flex-basis: calc(50% - var(--u) * 0.5); }
+        .kpis li { flex-basis: calc(50% - var(--gap) * 0.5); }
+        .verdict-why { padding-left: 0; border-left: 0; }
+      }
+      @media (max-width: 640px) {
+        .compare { width: 100%; border-radius: var(--radius); padding: calc(var(--u) * 0.8); }
+        .compare select { flex: 1 1 40%; }
       }
       @media (max-width: 480px) {
         .verdict { padding: calc(var(--u) * 1.4); }
@@ -241,7 +256,7 @@
       <button type="button" class="toast-action" id="toast-action" hidden></button>
     </div>
 
-    <script src="finance/app.js?v=20261204"></script>
+    <script src="finance/app.js?v=20261208"></script>
     <script>
       (() => {
         "use strict";
@@ -469,9 +484,9 @@
             return s;
           };
           const a = el("span");
-          a.append(swatch("--green-deep"), document.createTextNode(FT.monthShort(state.a)));
+          a.append(swatch("--ember"), document.createTextNode(FT.monthShort(state.a)));
           const b = el("span");
-          b.append(swatch("--green"), document.createTextNode(FT.monthShort(state.b)));
+          b.append(swatch("--saffron"), document.createTextNode(FT.monthShort(state.b)));
           $("legend").replaceChildren(a, b);
         }
 
@@ -534,6 +549,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261207"></script>
+    <script src="finance/motion.js?v=20261208"></script>
   </body>
 </html>

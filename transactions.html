@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,26 +9,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="finance/app.css?v=20261204" />
-    <script src="finance/theme.js?v=20261204"></script>
+    <link rel="stylesheet" href="finance/app.css?v=20261208" />
+    <script src="finance/theme.js?v=20261208"></script>
     <style>
-      /* ---------- Month totals ---------- */
+      /* ---------- Month totals: the page's ember band ---------- */
       .totals {
         display: flex;
-        gap: calc(var(--u) * 1.1);
+        padding: calc(var(--u) * 1.3) calc(var(--u) * 1.6);
+        border-radius: var(--radius-lg);
       }
       .totals li {
         flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
         gap: calc(var(--u) * 0.2);
+        min-width: 0;
+        padding: 0 calc(var(--u) * 1.4);
+        border-left: var(--line-w) solid var(--ember-line);
       }
-      .totals data.pos { color: var(--ok); }
+      .totals li:first-child { padding-left: 0; border-left: 0; }
+      .totals data { font-size: calc(var(--u) * 2.1); }
 
-      /* ---------- Filters ---------- */
+      /* ---------- Ledger panel: filters + day groups ---------- */
+      .ledger { gap: calc(var(--u) * 1.2); }
       .filters {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: calc(var(--u) * 0.8);
+        padding-bottom: calc(var(--u) * 1.1);
+        border-bottom: var(--line-w) solid var(--line-soft);
       }
       .search {
         position: relative;
@@ -50,65 +60,74 @@
       .type-chips {
         display: flex;
         flex-wrap: wrap;
-        gap: calc(var(--u) * 0.4);
+        gap: calc(var(--u) * 0.15);
+        margin-left: auto;
+        padding: calc(var(--u) * 0.25);
+        border-radius: var(--pill);
+        background: var(--tile);
       }
       .type-chips button {
         padding: calc(var(--u) * 0.35) calc(var(--u) * 0.95);
         border: 0;
         border-radius: var(--pill);
-        background: var(--canvas);
+        background: transparent;
+        color: var(--text);
         font-weight: 500;
-        transition: background-color 0.15s ease-out;
+        transition: background-color 0.18s ease-out, color 0.18s ease-out;
       }
-      .type-chips button:hover { background: var(--hover); color: var(--ink); }
-      .type-chips button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); }
+      .type-chips button:hover { color: var(--ink); }
+      .type-chips button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
       /* ---------- Day groups ---------- */
       .days {
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 1.6);
+        gap: calc(var(--u) * 1.4);
       }
       .day {
         display: flex;
         flex-direction: column;
+        gap: calc(var(--u) * 0.2);
       }
       .day h2 {
         display: flex;
         justify-content: space-between;
         gap: calc(var(--u) * 1);
-        padding-bottom: calc(var(--u) * 0.5);
-        border-bottom: var(--line-w) solid var(--line);
+        padding: 0 calc(var(--u) * 0.6) calc(var(--u) * 0.4);
+        color: var(--muted);
+        font-size: var(--fs-xs);
+        font-weight: 500;
+        letter-spacing: 0;
       }
-      .day-net { color: var(--muted); font-weight: 500; }
+      .day-net { font-weight: 500; font-variant-numeric: tabular-nums; }
 
       .tx-row {
         display: flex;
         align-items: center;
         gap: calc(var(--u) * 1);
         width: 100%;
-        padding: calc(var(--u) * 0.7) calc(var(--u) * 0.5);
+        padding: calc(var(--u) * 0.65) calc(var(--u) * 0.6);
         border: 0;
-        border-bottom: var(--line-w) solid var(--line-soft);
         border-radius: var(--radius-sm);
         background: transparent;
         text-align: left;
         transition: background-color 0.15s ease-out;
       }
-      .tx-row:hover { background: var(--canvas); }
+      .tx-row:hover { background: var(--tile); }
+      .tx-list li + li .tx-row { box-shadow: 0 calc(var(--line-w) * -1) 0 var(--line-soft); }
       .tx-icon {
         display: flex;
         align-items: center;
         justify-content: center;
         flex: none;
-        width: calc(var(--u) * 2.6);
-        height: calc(var(--u) * 2.6);
+        width: calc(var(--u) * 2.5);
+        height: calc(var(--u) * 2.5);
         border-radius: 50%;
-        background: var(--mint);
-        color: var(--accent-text);
+        background: var(--gain-bg);
+        color: var(--gain);
       }
-      .tx-icon.out { background: var(--warn-bg); color: var(--warn); }
-      .tx-icon.saved { background: var(--canvas); color: var(--text); }
+      .tx-icon.out { background: color-mix(in srgb, var(--ember) 22%, var(--panel)); color: var(--ink); }
+      .tx-icon.saved { background: var(--tile); color: var(--saffron); }
       .tx-text {
         flex: 1;
         display: flex;
@@ -123,22 +142,31 @@
         flex: 0 0 calc(var(--u) * 9);
         text-align: right;
         color: var(--ink);
-        font-weight: 600;
+        font-weight: 500;
         white-space: nowrap;
       }
-      .tx-amount.pos { color: var(--ok); }
+      .tx-amount.pos { color: var(--gain); }
       .hint { color: var(--muted); }
 
       /* ---------- Responsive ---------- */
+      @media (max-width: 900px) {
+        .type-chips { margin-left: 0; }
+      }
       @media (max-width: 640px) {
-        .totals { flex-direction: column; gap: calc(var(--u) * 0.6); }
+        .totals { flex-direction: column; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 1.3); }
         .totals li {
           flex-direction: row;
           align-items: center;
           justify-content: space-between;
-          padding-block: calc(var(--u) * 0.8);
+          padding: calc(var(--u) * 0.8) 0 0;
+          border-left: 0;
+          border-top: var(--line-w) solid var(--ember-line);
         }
+        .totals li:first-child { padding-top: 0; border-top: 0; }
+        .totals data { font-size: calc(var(--u) * 1.6); }
         .search { flex: 1 1 100%; }
+        .type-chips { width: 100%; justify-content: space-between; }
+        .tx-row { padding-inline: calc(var(--u) * 0.2); }
         .tx-row .chip { display: none; }
         .tx-amount { flex-basis: auto; }
       }
@@ -175,19 +203,21 @@
 
         <div class="month-tabs" id="month-group" role="group" aria-label="Month"></div>
 
-        <ul class="totals" id="totals" aria-label="Month totals"></ul>
+        <ul class="totals ember" id="totals" aria-label="Month totals"></ul>
 
-        <div class="filters">
-          <div class="search">
-            <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-            <label class="sr-only" for="search">Search transactions</label>
-            <input id="search" type="search" maxlength="60" autocomplete="off" placeholder="Search description or category" />
+        <section class="card ledger" aria-label="Entries">
+          <div class="filters">
+            <div class="search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+              <label class="sr-only" for="search">Search transactions</label>
+              <input id="search" type="search" maxlength="60" autocomplete="off" placeholder="Search description or category" />
+            </div>
+            <div class="type-chips" id="type-group" role="group" aria-label="Show"></div>
           </div>
-          <div class="type-chips" id="type-group" role="group" aria-label="Show"></div>
-        </div>
 
-        <p class="sr-only" id="result-count" aria-live="polite"></p>
-        <div class="days" id="days"></div>
+          <p class="sr-only" id="result-count" aria-live="polite"></p>
+          <div class="days" id="days"></div>
+        </section>
       </main>
     </div>
 
@@ -252,7 +282,7 @@
       <button type="button" class="toast-action" id="toast-action" hidden></button>
     </div>
 
-    <script src="finance/app.js?v=20261204"></script>
+    <script src="finance/app.js?v=20261208"></script>
     <script>
       (() => {
         "use strict";
@@ -321,14 +351,14 @@
         function renderTotals() {
           const totals = FT.flowTotals(state.list.filter(inMonth));
           const cards = [
-            { label: "Money in", value: totals.in, className: "num pos" },
-            { label: "Money out", value: totals.out, className: "num" },
-            { label: "Saved", value: totals.saved, className: "num" },
+            { label: "Money in", value: totals.in },
+            { label: "Money out", value: totals.out },
+            { label: "Saved", value: totals.saved },
           ];
           $("totals").replaceChildren(
             ...cards.map((card) => {
-              const li = el("li", "card");
-              const value = el("data", card.className, FT.money(card.value));
+              const li = el("li");
+              const value = el("data", "num", FT.money(card.value));
               value.value = String(card.value);
               li.append(el("small", "", card.label), value);
               return li;
@@ -728,6 +758,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261207"></script>
+    <script src="finance/motion.js?v=20261208"></script>
   </body>
 </html>

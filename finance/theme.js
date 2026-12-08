@@ -1,4 +1,4 @@
-/* Applies the saved theme, motion and sidebar settings before the page paints, so dark
+/* Applies the saved theme and motion settings before the page paints, so dark
    mode never flashes white. Loaded in <head> of every app page.
    Exposes window.FTTheme.apply() for the Settings page. */
 window.FTTheme = (() => {
@@ -15,9 +15,12 @@ window.FTTheme = (() => {
     }
   }
 
+  const defaultTheme = () => (root.hasAttribute("data-app") ? "dark" : "light");
+
   function apply() {
     const saved = read("ft-theme");
-    const theme = THEMES.includes(saved) ? saved : "light";
+    // App pages (<html data-app>) start dark; the home page starts light
+    const theme = THEMES.includes(saved) ? saved : defaultTheme();
     const dark = theme === "dark" || (theme === "system" && Boolean(darkQuery && darkQuery.matches));
     root.dataset.theme = dark ? "dark" : "light";
     // Animations are on unless Settings says "reduce" (Off) or "device" (follow the
@@ -25,15 +28,13 @@ window.FTTheme = (() => {
     // always gets the full scroll and text animations.
     const motion = read("ft-motion");
     root.dataset.motion = motion === "reduce" || motion === "device" ? motion : "full";
-    if (read("ft-sidebar") === "collapsed") root.dataset.sidebar = "collapsed";
-    else delete root.dataset.sidebar;
   }
 
   // "Match device" follows the system setting while the page is open
   if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", apply);
   // Keep other open tabs in step when Settings changes
   window.addEventListener("storage", (event) => {
-    if (event.key === "ft-theme" || event.key === "ft-motion" || event.key === "ft-sidebar" || event.key === null) apply();
+    if (event.key === "ft-theme" || event.key === "ft-motion" || event.key === null) apply();
   });
 
   apply();
@@ -45,5 +46,5 @@ window.FTTheme = (() => {
   // the timeout keeps the page from staying hidden if a script fails to load.
   root.classList.add("ft-intro");
   setTimeout(() => root.classList.remove("ft-intro"), 1500);
-  return { THEMES, apply };
+  return { THEMES, apply, defaultTheme };
 })();

@@ -123,6 +123,9 @@
   // only text with exactly one number counts). Stops if the page rewrites the text.
   const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
   function countUp(node, delay = 0) {
+    // Only plain text: rewriting an amount that holds a second line ("RM 125.00" + "6 Dec")
+    // would flatten the two into one string
+    if (node.children.length) return;
     const text = node.textContent;
     const found = text.match(NUMBER);
     if (!found || found.length !== 1) return;
@@ -166,6 +169,9 @@
     // The "so far" marker and its tooltip appear once the line reaches them
     const marker = $$("#chart .guide, #chart .dot, #chart .tooltip");
     if (marker.length) gsap.fromTo(marker, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, delay: 0.75, ease: "power2.out", clearProps: CLEAR });
+    // Dashboard spending columns rise from the baseline
+    const cols = $$(".col-fill");
+    if (cols.length) gsap.fromTo(cols, { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.9, ease: EASE, stagger: 0.06, delay: 0.15, clearProps: CLEAR });
     // Monthly review: bars grow from the baseline
     const bars = $$(".year-fill");
     if (bars.length) {
@@ -176,7 +182,7 @@
 
   /* ---------- Entrances ---------- */
 
-  const COUNT_TARGETS = [".stats data.num", ".totals data.num", ".hero data.num", ".net data.num", ".kpis data.num"].join(",");
+  const COUNT_TARGETS = [".headline data.num", ".tiles data.num", ".stats data.num", ".totals data.num", ".hero data.num", ".net data.num", ".kpis data.num"].join(",");
 
   // Every entrance goes from a stated start to an explicit, fully visible end and then
   // clears its inline styles, so a skipped or throttled frame can never leave content hidden.
@@ -266,8 +272,8 @@
 
     const tl = gsap.timeline({ defaults: { ease: EASE } });
     if (firstVisit) {
-      enter(tl, unique([document.querySelector(".sidebar .logo"), ...$$(".nav-list li"), document.querySelector(".sidebar-toggle")].filter(Boolean)),
-        { autoAlpha: 0, x: -vw(1.2) }, { duration: 0.7, stagger: 0.05 }, 0);
+      enter(tl, unique([document.querySelector(".sidebar .logo"), ...$$(".nav-list li"), document.querySelector(".bar-tools")].filter(Boolean)),
+        { autoAlpha: 0, y: -vw(0.8) }, { duration: 0.7, stagger: 0.04 }, 0);
     }
     enter(tl, $$("main"), { autoAlpha: 0, y: vw(0.8) }, { duration: 0.6 }, 0);
     enter(tl, split(document.querySelector("main h1")), { yPercent: 110 }, { duration: 0.9, stagger: 0.06 }, 0.08);

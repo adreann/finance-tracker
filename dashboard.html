@@ -1,70 +1,92 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Your Finance Tracker dashboard: spending, savings, debts and latest transactions." />
+    <meta name="description" content="Your Finance Tracker dashboard: spending, savings, budgets, debts and latest transactions." />
     <title>Dashboard | Finance Tracker</title>
     <link rel="icon" type="image/png" href="net-worth.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="finance/app.css?v=20261204" />
-    <script src="finance/theme.js?v=20261204"></script>
+    <link rel="stylesheet" href="finance/app.css?v=20261208" />
+    <script src="finance/theme.js?v=20261208"></script>
     <style>
-      /* ---------- Layout ---------- */
-      .overview,
-      .lower {
+      /* ---------- Overview: headline figures + the ember trend panel ---------- */
+      .overview-body {
         display: flex;
-        gap: var(--gap);
+        gap: calc(var(--u) * 1.2);
       }
-      .overview-main {
+      .summary {
+        flex: 0 0 calc(var(--u) * 27);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.2);
+        min-width: 0;
+      }
+      .headline {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        padding: calc(var(--u) * 0.4) calc(var(--u) * 0.2) 0;
+      }
+      .headline small { color: var(--muted); }
+      .headline-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.6) calc(var(--u) * 0.9);
+      }
+      .headline data { font-size: var(--fs-display); letter-spacing: -0.04em; }
+
+      .tiles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.6);
+        margin-top: auto;
+      }
+      .tile {
+        flex: 1 1 calc(50% - var(--u) * 0.3);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.3);
+        min-width: 0;
+        padding: calc(var(--u) * 0.9) calc(var(--u) * 1);
+        border-radius: var(--radius);
+        background: var(--tile);
+      }
+      .tile h3 {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.5);
+        color: var(--text);
+        font-weight: 400;
+      }
+      .tile data { font-size: calc(var(--u) * 1.45); }
+      .tile small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tile small.is-warn { color: var(--warn); }
+
+      .trend {
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: var(--gap);
-      }
-      .ring-card,
-      .debts-card { flex: 0 0 calc(var(--u) * 27); }
-      .chart-card,
-      .tx-card { flex: 1; }
-
-      /* ---------- Stats ---------- */
-      .stats {
-        display: flex;
-        gap: calc(var(--u) * 1.1);
-      }
-      .stat {
-        flex: 1 1 0;
-        gap: calc(var(--u) * 0.45);
-      }
-      .stat h3 {
-        display: flex;
-        align-items: center;
         gap: calc(var(--u) * 0.6);
-        font-weight: 500;
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.4) calc(var(--u) * 1);
+        border-radius: var(--radius-lg);
       }
-      .stat-icon {
+      .trend-head {
         display: flex;
         align-items: center;
-        justify-content: center;
-        width: calc(var(--u) * 1.9);
-        height: calc(var(--u) * 1.9);
-        border-radius: 50%;
-        background: var(--mint);
-        color: var(--accent-text);
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
       }
-      .stat-icon .icon { width: var(--u); height: var(--u); }
-      .stat .chip { white-space: normal; }
-
-      /* ---------- Line chart ---------- */
+      .trend-head h3 { font-weight: 500; }
       .legend-key {
         display: flex;
         gap: calc(var(--u) * 1);
         margin-left: auto;
         font-weight: 500;
-        color: var(--ink);
       }
       .legend-key span,
       .tooltip-row {
@@ -72,25 +94,29 @@
         align-items: center;
         gap: calc(var(--u) * 0.4);
       }
-      .swatch-spent { background: var(--green-deep); }
-      .swatch-saved { background: var(--green); }
+      .swatch-spent { background: #fff; }
+      .swatch-saved { background: var(--saffron); }
 
+      /* ---------- Line chart (drawn on the ember panel) ---------- */
       .chart {
         flex: 1;
         display: flex;
         gap: calc(var(--u) * 0.6);
         padding-top: calc(var(--u) * 0.6);
       }
+      .chart .empty { border-color: var(--ember-line); background: none; }
+      .chart .empty p { color: var(--on-ember); }
+      .chart .empty .btn-primary { background: #fff; color: #111; }
       .y-axis {
         position: relative;
-        flex: 0 0 calc(var(--u) * 2.6);
+        flex: 0 0 calc(var(--u) * 2.4);
         margin-bottom: calc(var(--u) * 1.9);
       }
       .y-axis small {
         position: absolute;
         right: 0;
         transform: translateY(50%);
-        color: var(--muted);
+        color: var(--on-ember);
       }
       .plot-area {
         flex: 1;
@@ -103,7 +129,6 @@
         position: relative;
         flex: 1;
         min-height: calc(var(--u) * 15);
-        border-radius: calc(var(--u) * 0.3);
         cursor: crosshair;
         touch-action: pan-y;
       }
@@ -111,7 +136,7 @@
         position: absolute;
         left: 0;
         right: 0;
-        border-top: var(--line-w) solid var(--line-soft);
+        border-top: var(--line-w) dashed var(--ember-line);
       }
       .lines {
         position: absolute;
@@ -122,54 +147,56 @@
       }
       .lines path {
         fill: none;
-        stroke-width: calc(var(--u) * 0.22);
+        stroke-width: calc(var(--u) * 0.2);
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      .lines .area { fill: url(#saved-fill); stroke: none; }
-      .lines .spent { stroke: var(--green-deep); }
-      .lines .saved { stroke: var(--green); }
+      .lines .area { fill: url(#spent-hatch); stroke: none; }
+      .lines .spent { stroke: #fff; }
+      .lines .saved { stroke: var(--saffron); }
       .lines .partial { stroke-dasharray: calc(var(--u) * 0.45) calc(var(--u) * 0.45); }
 
+      /* The hovered point: a soft light column, like a selected range */
       .guide {
         position: absolute;
         top: 0;
         bottom: 0;
-        border-left: var(--line-w) dashed var(--sage);
+        width: calc(var(--u) * 1.8);
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.22));
+        border-radius: calc(var(--u) * 0.3) calc(var(--u) * 0.3) 0 0;
+        transform: translateX(-50%);
         pointer-events: none;
       }
       .dot {
         position: absolute;
-        width: calc(var(--u) * 0.95);
-        height: calc(var(--u) * 0.95);
-        border: calc(var(--u) * 0.2) solid var(--white);
+        width: calc(var(--u) * 0.9);
+        height: calc(var(--u) * 0.9);
+        border: calc(var(--u) * 0.2) solid var(--ember);
         border-radius: 50%;
         transform: translate(-50%, 50%);
-        box-shadow: 0 0 0 var(--line-w) rgba(20, 20, 20, 0.12);
         pointer-events: none;
       }
-      .dot-spent { background: var(--green-deep); }
-      .dot-saved { background: var(--green); }
+      .dot-spent { background: #fff; }
+      .dot-saved { background: var(--saffron); }
       .tooltip {
         position: absolute;
         top: 0;
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.2);
+        gap: calc(var(--u) * 0.25);
         min-width: calc(var(--u) * 10);
         padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8);
-        border: var(--line-w) solid var(--line);
         border-radius: var(--radius-sm);
-        background: var(--white);
-        box-shadow: var(--shadow);
-        color: var(--ink);
-        transform: translateX(calc(var(--u) * 0.9));
+        background: #111;
+        box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.35);
+        color: #f6f4f3;
+        transform: translateX(calc(var(--u) * 1.3));
         pointer-events: none;
         white-space: nowrap;
       }
-      .tooltip.flip { transform: translateX(calc(-100% - var(--u) * 0.9)); }
-      .tooltip small { color: var(--muted); }
-      .tooltip-row { font-weight: 600; }
+      .tooltip.flip { transform: translateX(calc(-100% - var(--u) * 1.3)); }
+      .tooltip small { color: #b9b3ad; }
+      .tooltip-row { font-weight: 500; }
 
       .x-axis {
         position: relative;
@@ -178,143 +205,258 @@
       .x-axis small {
         position: absolute;
         top: 0;
-        color: var(--muted);
+        color: var(--on-ember);
         transform: translateX(-50%);
         white-space: nowrap;
       }
       .x-axis small:first-child { transform: none; }
       .x-axis small:last-child { transform: translateX(-100%); }
-      .x-axis small.is-active { color: var(--ink); font-weight: 600; }
+      .x-axis small.is-active { font-weight: 600; }
 
-      /* ---------- Ring chart ---------- */
-      .ring-body {
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--u) * 0.8);
-      }
-      .ring {
-        align-self: center;
-        width: calc(var(--u) * 11);
-        height: calc(var(--u) * 11);
-      }
-      .ring circle {
-        fill: none;
-        stroke-width: 12;
-        stroke-linecap: round;
-        transition: stroke-dasharray 0.6s var(--ease-out);
-      }
-      .ring .track { stroke: var(--ring-track); }
-      .ring-detail {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--u) * 0.5);
-        min-width: 0;
-      }
-      .ring-total { display: flex; flex-direction: column; }
-      .legend li {
-        display: flex;
+      /* ---------- Budgets strip ---------- */
+      .strip {
+        flex-direction: row;
         align-items: center;
-        gap: calc(var(--u) * 0.7);
-        padding: calc(var(--u) * 0.35) 0;
-        border-top: var(--line-w) solid var(--line-soft);
+        gap: calc(var(--u) * 1.2);
+        padding-block: calc(var(--u) * 1);
       }
-      .legend .swatch { width: calc(var(--u) * 0.75); height: calc(var(--u) * 0.75); }
-      .legend-name {
+      .strip-title {
+        flex: 0 0 calc(var(--u) * 8);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.1);
+      }
+      .strip-title small { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
+      .strip-list {
         flex: 1;
-        display: flex;
-        flex-direction: column;
         min-width: 0;
-        color: var(--ink);
-        font-weight: 500;
-      }
-      .legend-name small { color: var(--muted); font-weight: 400; }
-      .legend-pct {
-        padding: calc(var(--u) * 0.2) calc(var(--u) * 0.6);
+        display: flex;
+        gap: calc(var(--u) * 0.6);
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
         border-radius: var(--radius-sm);
-        background: var(--canvas);
-        color: var(--ink);
-        font-weight: 600;
       }
-
-      /* ---------- Spending / Budgets switch ---------- */
-      .card-switch { margin-left: auto; }
-      .card-switch button { padding: calc(var(--u) * 0.3) calc(var(--u) * 0.85); }
-      .ring-body.is-budgets { flex-direction: column; align-items: stretch; }
-      .budget-list {
+      .strip-list::-webkit-scrollbar { display: none; }
+      .strip-list > li {
+        flex: 1 0 calc(var(--u) * 10.5);
         display: flex;
         flex-direction: column;
-        gap: calc(var(--u) * 0.65);
+        gap: calc(var(--u) * 0.35);
+        padding: calc(var(--u) * 0.8) calc(var(--u) * 0.9);
+        border-left: var(--line-w) solid var(--line);
+        scroll-snap-align: start;
       }
-      .budget-list li {
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--u) * 0.25);
-      }
-      .budget-top {
+      .strip-list > li:first-child { border-left: 0; padding-left: 0; }
+      .strip-top {
         display: flex;
         justify-content: space-between;
-        gap: calc(var(--u) * 0.6);
+        gap: calc(var(--u) * 0.5);
         color: var(--ink);
         font-weight: 500;
       }
-      .budget-top small { color: var(--muted); font-weight: 400; white-space: nowrap; }
-      .budget-top small.warn { color: var(--warn); font-weight: 500; }
-      .budget-bar {
+      .strip-top small { color: var(--muted); font-weight: 500; }
+      .strip-top small.is-out { color: var(--warn); }
+      .strip-left { color: var(--text); }
+      .meter {
         height: calc(var(--u) * 0.5);
         border-radius: var(--pill);
-        background: var(--ring-track);
+        background: var(--tile) var(--hatch);
         overflow: hidden;
       }
-      .budget-bar span {
+      .meter span {
         display: block;
         height: 100%;
         border-radius: var(--pill);
-        background: var(--green);
+        background: var(--saffron);
         transition: width 0.6s var(--ease-out);
       }
-      .budget-bar .is-out { background: var(--warn-bar); }
-
-      /* ---------- Transactions table ---------- */
-      .table-wrap { overflow-x: auto; }
-      table { width: 100%; border-collapse: collapse; }
-      th {
-        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.6) calc(var(--u) * 0.45) 0;
-        border-bottom: var(--line-w) solid var(--line);
-        color: var(--muted);
-        font-weight: 500;
-        text-align: left;
+      .meter .is-out { background: var(--warn); }
+      .strip .empty { flex-direction: row; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); }
+      .strip-body { flex: 1; min-width: 0; display: flex; }
+      .spend-body { flex: 1; display: flex; flex-direction: column; }
+      .debts-body { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); }
+      .round-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: calc(var(--u) * 2.8);
+        height: calc(var(--u) * 2.8);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50%;
+        color: var(--ink);
+        transition: background-color 0.18s ease-out;
       }
-      td {
-        padding: calc(var(--u) * 0.55) calc(var(--u) * 0.6) calc(var(--u) * 0.55) 0;
-        border-bottom: var(--line-w) solid var(--line-soft);
+      .round-link:hover { background: var(--tile); }
+
+      /* ---------- Lower row ---------- */
+      .lower {
+        display: flex;
+        gap: var(--gap);
+      }
+      .spend-card { flex: 1.1; }
+      .debts-card { flex: 0.95; }
+      .tx-card { flex: 1.25; }
+      .card-head h2 { margin-right: auto; }
+
+      /* Where your money went: share of spending per category, as columns */
+      .columns {
+        flex: 1;
+        display: flex;
+        gap: calc(var(--u) * 0.5);
+        min-height: calc(var(--u) * 17);
+      }
+      .columns li {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.4);
+      }
+      .col-track {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        border-radius: var(--radius-sm);
+        background: var(--tile) var(--hatch);
+        overflow: hidden;
+      }
+      .col-pct {
+        padding: calc(var(--u) * 0.4) calc(var(--u) * 0.5);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .col-fill {
+        min-height: calc(var(--u) * 0.4);
+        border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      }
+      .col-name {
+        display: flex;
+        flex-direction: column;
         color: var(--ink);
         font-weight: 500;
-        vertical-align: middle;
+        overflow-wrap: anywhere;
       }
-      th:last-child, td:last-child { padding-right: 0; text-align: right; }
-      tbody tr:last-child td { border-bottom: 0; }
-      td small { display: block; color: var(--muted); font-weight: 400; }
-      td.amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-      td.col-date { white-space: nowrap; }
+      .col-name small { color: var(--muted); font-weight: 400; }
+
+      /* Debts: how much of what you owe is paid off */
+      .gauge-wrap {
+        position: relative;
+        display: flex;
+        justify-content: center;
+      }
+      .gauge { width: 100%; max-width: calc(var(--u) * 20); height: auto; overflow: visible; }
+      .gauge .track { stroke: var(--tile); }
+      .gauge .value { stroke: var(--gain); transition: stroke-dasharray 0.8s var(--ease-out); }
+      .gauge .knob { fill: var(--ink); stroke: var(--panel); }
+      .gauge-text {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .gauge-text data { font-size: calc(var(--u) * 2.2); }
+      .gauge-text data small { font-size: var(--fs-base); color: var(--muted); letter-spacing: 0; }
+      .gauge-text > small { color: var(--muted); }
+      .due-list li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 0.55) 0;
+        border-top: var(--line-w) solid var(--line-soft);
+      }
+      .due-who {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .due-who small { color: var(--muted); font-weight: 400; }
+      .due-amt {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: calc(var(--u) * 0.15);
+        color: var(--ink);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .due-amt small { color: var(--muted); font-weight: 400; }
+
+      /* Latest transactions */
+      .tx-list li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.8);
+        padding: calc(var(--u) * 0.55) 0;
+        border-top: var(--line-w) solid var(--line-soft);
+      }
+      .tx-list li:first-child { border-top: 0; padding-top: 0; }
+      .tx-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: calc(var(--u) * 2.4);
+        height: calc(var(--u) * 2.4);
+        border-radius: 50%;
+        background: var(--gain-bg);
+        color: var(--gain);
+      }
+      .tx-icon.out { background: color-mix(in srgb, var(--ember) 22%, var(--panel)); color: var(--ink); }
+      .tx-icon.saved { background: var(--tile); color: var(--saffron); }
+      .tx-what {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .tx-what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tx-what small, .tx-amt small { color: var(--muted); font-weight: 400; }
+      .tx-amt {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        color: var(--ink);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .tx-amt.pos { color: var(--gain); }
 
       /* ---------- Responsive ---------- */
       @media (max-width: 1279px) {
-        .overview { flex-direction: column; }
-        .ring-card { flex: auto; }
-        .ring-body { flex-direction: row; align-items: center; gap: calc(var(--u) * 2); }
-        .ring { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
-        .debts-card { flex-basis: calc(var(--u) * 30); }
+        .lower { flex-wrap: wrap; }
+        .spend-card, .debts-card { flex: 1 1 calc(50% - var(--gap) / 2); }
+        .tx-card { flex: 1 1 100%; }
       }
       @media (max-width: 900px) {
+        .overview-body { flex-direction: column; }
+        .summary { flex: none; }
+        .plot { min-height: calc(var(--u) * 20); }
+      }
+      @media (max-width: 760px) {
         .lower { flex-direction: column; }
-        .debts-card { flex: auto; }
-        .stats { flex-wrap: wrap; }
-        .stat { flex: 1 1 calc(50% - var(--u) * 0.55); }
+        .strip { flex-direction: column; align-items: stretch; }
+        .strip-title { flex: none; flex-direction: row; align-items: baseline; gap: calc(var(--u) * 0.6); }
+        .round-link { display: none; }
       }
       @media (max-width: 640px) {
-        .ring-body { flex-direction: column; align-items: stretch; }
-        .col-date { display: none; }
+        .overview .card-head .segmented { flex: 1 1 100%; }
+        .overview .card-head .segmented button { flex: 1; }
+        .legend-key { margin-left: 0; }
+        .strip-list > li { flex-basis: calc(var(--u) * 16); }
+        .columns { min-height: calc(var(--u) * 22); }
       }
     </style>
   </head>
@@ -332,12 +474,17 @@
 
       <main id="main" aria-busy="true">
         <header class="top">
-          <h1>Dashboard</h1>
-          <div class="segmented" role="group" aria-label="Time range" id="range-group"></div>
+          <div class="page-title">
+            <h1>Dashboard</h1>
+            <small id="today"></small>
+          </div>
           <div class="select-wrap">
             <label class="sr-only" for="currency">Currency</label>
             <select id="currency"></select>
           </div>
+          <a class="btn btn-primary" href="transactions.html#add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add transaction
+          </a>
           <span class="avatar" aria-hidden="true">You</span>
         </header>
 
@@ -345,13 +492,19 @@
           <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
         </p>
 
-        <section class="overview" aria-label="Overview">
-          <div class="overview-main">
-            <ul class="stats" id="stats" aria-label="Totals"></ul>
-
-            <section class="card chart-card" aria-labelledby="chart-title">
-              <div class="card-head">
-                <h2 id="chart-title">Spent and saved</h2>
+        <section class="card overview" aria-labelledby="overview-title">
+          <div class="card-head">
+            <h2 id="overview-title">Spending and saving</h2>
+            <div class="segmented" role="group" aria-label="Time range" id="range-group"></div>
+          </div>
+          <div class="overview-body">
+            <div class="summary">
+              <div class="headline" id="headline"></div>
+              <ul class="tiles" id="stats" aria-label="Totals"></ul>
+            </div>
+            <section class="trend ember" aria-labelledby="chart-title">
+              <div class="trend-head">
+                <h3 id="chart-title">Spent and saved</h3>
                 <p class="legend-key" aria-hidden="true">
                   <span><i class="swatch swatch-spent"></i>Spent</span>
                   <span><i class="swatch swatch-saved"></i>Saved</span>
@@ -361,26 +514,23 @@
               <p class="sr-only" id="chart-live" aria-live="polite"></p>
             </section>
           </div>
+        </section>
 
-          <section class="card ring-card" aria-labelledby="ring-title">
-            <div class="card-head">
-              <h2 id="ring-title">Where your money went</h2>
-              <div class="segmented card-switch" id="ring-switch" role="group" aria-label="Show in this card">
-                <button type="button" data-view="spending" aria-pressed="true">Spending</button>
-                <button type="button" data-view="budgets" aria-pressed="false">Budgets</button>
-              </div>
-            </div>
-            <div class="ring-body" id="ring-body" aria-live="polite"></div>
-          </section>
+        <section class="card strip" aria-labelledby="strip-title">
+          <h2 class="strip-title" id="strip-title"></h2>
+          <div class="strip-body" id="strip-body"></div>
+          <a class="round-link" href="budgets.html" aria-label="Open Budgets">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </a>
         </section>
 
         <section class="lower" aria-label="Activity">
-          <section class="card tx-card" aria-labelledby="tx-title">
+          <section class="card spend-card" aria-labelledby="spend-title">
             <div class="card-head">
-              <h2 id="tx-title">Latest transactions</h2>
-              <a class="card-link" href="transactions.html">See all</a>
+              <h2 id="spend-title">Where your money went</h2>
+              <small id="spend-span"></small>
             </div>
-            <div class="table-wrap" id="tx-body"></div>
+            <div class="spend-body" id="spend-body"></div>
           </section>
 
           <section class="card debts-card" id="debts" aria-labelledby="debts-title">
@@ -388,13 +538,21 @@
               <h2 id="debts-title">Debts</h2>
               <a class="card-link" href="debts.html">Manage</a>
             </div>
-            <div id="debts-body"></div>
+            <div class="debts-body" id="debts-body"></div>
+          </section>
+
+          <section class="card tx-card" aria-labelledby="tx-title">
+            <div class="card-head">
+              <h2 id="tx-title">Latest transactions</h2>
+              <a class="card-link" href="transactions.html">See all</a>
+            </div>
+            <div id="tx-body"></div>
           </section>
         </section>
       </main>
     </div>
 
-    <script src="finance/app.js?v=20261204"></script>
+    <script src="finance/app.js?v=20261208"></script>
     <script>
       (() => {
         "use strict";
@@ -406,15 +564,19 @@
           { id: "6m", label: "6 months", span: "last 6 months" },
           { id: "year", label: "This year", span: "this year" },
         ];
-        const RING_COLORS = ["var(--green-deep)", "var(--green)", "var(--lime)", "var(--sage)"];
-        const RING_RADII = [96, 76, 56, 36];
+        // Category columns: ember, saffron, off-white, then grey for the rest
+        const COLUMN_STYLES = [
+          { fill: "var(--ember)" },
+          { fill: "var(--saffron)" },
+          { fill: "var(--series-3)" },
+          { fill: "var(--series-4)" },
+        ];
 
         const state = {
           range: "6m",
           transactions: [],
           debts: [],
           budgets: {},
-          ringView: "spending", // "spending" (ring) or "budgets" (this month's envelopes)
           activeIndex: null, // hovered / keyboard-selected point on the line chart
         };
 
@@ -443,7 +605,7 @@
           list.filter((t) => t.type === "spent").forEach((t) => {
             categories[t.category] = roundMoney((categories[t.category] || 0) + t.amount);
           });
-          return { month: ym, spent: totals.spent, saved: totals.saved, categories, partial: ym === TODAY.slice(0, 7) };
+          return { month: ym, spent: totals.spent, saved: totals.saved, in: totals.in, categories, partial: ym === TODAY.slice(0, 7) };
         }
 
         // Calendar months for each range, ending this month (empty months count as zero)
@@ -461,7 +623,12 @@
               categories[name] = roundMoney((categories[name] || 0) + value);
             }),
           );
-          return { spent: roundMoney(sum(months, (m) => m.spent)), saved: roundMoney(sum(months, (m) => m.saved)), categories };
+          return {
+            spent: roundMoney(sum(months, (m) => m.spent)),
+            saved: roundMoney(sum(months, (m) => m.saved)),
+            in: roundMoney(sum(months, (m) => m.in)),
+            categories,
+          };
         }
 
         // Line chart points: daily running totals this month, otherwise monthly totals
@@ -479,13 +646,24 @@
           return monthsFor(range).map((m) => ({ label: FT.monthShort(m.month), spent: m.spent, saved: m.saved, partial: m.partial }));
         }
 
-        function emptyWithLink(message) {
+        function debtStatuses() {
+          return state.debts.map((d) => ({ debt: d, ...FT.debtStatus(d, state.transactions) }));
+        }
+
+        function emptyWithLink(message, href = "transactions.html#add", label = "Add a transaction") {
           const box = el("div", "empty");
           const link = el("a", "btn btn-primary");
-          link.href = "transactions.html#add";
-          link.append(icon("i-plus"), document.createTextNode("Add a transaction"));
+          link.href = href;
+          link.append(icon("i-plus"), document.createTextNode(label));
           box.append(el("p", "", message), link);
           return box;
+        }
+
+        function moneyData(valueMyr, short) {
+          const value = el("data", "num", short ? FT.moneyShort(valueMyr) : money(valueMyr));
+          value.value = String(roundMoney(valueMyr));
+          if (short) value.title = money(valueMyr, true); // the full amount when it's shortened
+          return value;
         }
 
         /* ---------- Range buttons ---------- */
@@ -501,7 +679,7 @@
           );
         }
 
-        /* ---------- Stats ---------- */
+        /* ---------- Headline + tiles ---------- */
         function compareChip(current, previous, moreIsGood, period) {
           if (!previous) return { text: `No data for ${period}`, tone: "chip-neutral" };
           const change = Math.round(((current - previous) / previous) * 100);
@@ -510,59 +688,59 @@
           return { text: `${Math.abs(change)}% ${up ? "more" : "less"} than ${period}`, tone: up === moreIsGood ? "" : "chip-warn" };
         }
 
-        function renderStats() {
+        function renderSummary() {
           const totals = totalsFor(state.range);
           let spentChip;
-          let savedChip;
+          let savedNote;
           if (state.range === "6m") {
             const now = TODAY.slice(0, 7);
             const earlier = monthRange(shiftMonth(now, -11), shiftMonth(now, -6)).map(trackedMonth);
             const period = `${FT.monthShort(earlier[0].month)} to ${FT.monthShort(earlier[earlier.length - 1].month)}`;
             spentChip = compareChip(totals.spent, sum(earlier, (m) => m.spent), false, period);
-            savedChip = compareChip(totals.saved, sum(earlier, (m) => m.saved), true, period);
+            savedNote = compareChip(totals.saved, sum(earlier, (m) => m.saved), true, period);
           } else {
             const soFar = state.range === "month" ? `1 to ${FT.dayMonth(TODAY)} so far` : `Jan to ${FT.dayMonth(TODAY)}`;
-            spentChip = savedChip = { text: soFar, tone: "chip-neutral" };
+            spentChip = savedNote = { text: soFar, tone: "chip-neutral" };
           }
 
-          const withStatus = state.debts.map((d) => ({ debt: d, ...FT.debtStatus(d, state.transactions) }));
-          const owed = withStatus.filter((s) => s.debt.direction === "owedToMe");
-          const owe = withStatus.filter((s) => s.debt.direction === "iOwe");
-          const owedLeft = sum(owed, (s) => s.left);
-          const owedBack = sum(owed, (s) => s.paid);
-          const iOweLeft = sum(owe, (s) => s.left);
+          // Headline: what was spent in the range
+          const headline = $("headline");
+          const label = el("small", "", `Spent, ${rangeSpan()}`);
+          const row = el("p", "headline-row");
+          row.append(moneyData(totals.spent, false), el("small", `chip ${spentChip.tone}`.trim(), spentChip.text));
+          headline.replaceChildren(label, row);
+
+          // Tiles: saved, money in, and both sides of debts
+          const statuses = debtStatuses();
+          const owed = statuses.filter((s) => s.debt.direction === "owedToMe");
+          const owe = statuses.filter((s) => s.debt.direction === "iOwe");
           const nextDue = owe
             .filter((s) => s.left > 0)
             .sort((a, b) => a.debt.due.localeCompare(b.debt.due))
             .map((s) => s.debt)[0];
 
-          const cards = [
-            { label: "Spent", icon: "i-out", value: totals.spent, chip: spentChip },
-            { label: "Saved", icon: "i-save", value: totals.saved, chip: savedChip },
-            { label: "Owed to me", icon: "i-in", value: owedLeft, chip: { text: `${money(owedBack, true)} collected`, tone: "" } },
+          const tiles = [
+            { label: "Saved", tick: "var(--saffron)", value: totals.saved, note: savedNote.text, warn: savedNote.tone === "chip-warn" },
+            { label: "Money in", tick: "var(--gain)", value: totals.in, note: `Income and repayments, ${rangeSpan()}` },
+            { label: "Owed to me", tick: "var(--series-3)", value: sum(owed, (s) => s.left), note: `${money(sum(owed, (s) => s.paid), true)} collected` },
             {
               label: "I owe",
-              icon: "i-card",
-              value: iOweLeft,
-              chip: nextDue
-                ? { text: nextDue.due < TODAY ? `${nextDue.name} overdue` : `${nextDue.name} due ${FT.dayMonth(nextDue.due)}`, tone: "chip-warn" }
-                : { text: "Nothing to pay", tone: "chip-neutral" },
+              tick: "var(--ember)",
+              value: sum(owe, (s) => s.left),
+              note: nextDue ? (nextDue.due < TODAY ? `${nextDue.name} overdue` : `${nextDue.name} due ${FT.dayMonth(nextDue.due)}`) : "Nothing to pay",
+              warn: Boolean(nextDue),
             },
           ];
-
           $("stats").replaceChildren(
-            ...cards.map((card) => {
-              const li = el("li", "card stat");
+            ...tiles.map((tile) => {
+              const li = el("li", "tile");
               const heading = el("h3");
-              const badge = el("span", "stat-icon");
-              badge.append(icon(card.icon));
-              heading.append(badge, document.createTextNode(card.label));
-              const value = el("data", "num", FT.moneyShort(card.value));
-              value.value = String(roundMoney(card.value));
-              value.title = money(card.value, true); // the full amount when it's shortened
-              const valueRow = el("p");
-              valueRow.append(value);
-              li.append(heading, valueRow, el("small", `chip ${card.chip.tone}`.trim(), card.chip.text));
+              const tick = el("i", "tick");
+              tick.style.background = tile.tick;
+              heading.append(tick, document.createTextNode(tile.label));
+              const note = el("small", tile.warn ? "is-warn" : "", tile.note);
+              note.title = tile.note;
+              li.append(heading, moneyData(tile.value, true), note);
               return li;
             }),
           );
@@ -627,29 +805,27 @@
           // viewBox 0–100 is stretched to the plot; strokes stay crisp
           const svg = svgEl("svg", { class: "lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" });
           const defs = svgEl("defs");
-          const gradient = svgEl("linearGradient", { id: "saved-fill", x1: "0", y1: "0", x2: "0", y2: "1" });
-          gradient.append(
-            svgEl("stop", { offset: "0", "stop-color": "#8fcf4a", "stop-opacity": "0.32" }),
-            svgEl("stop", { offset: "1", "stop-color": "#8fcf4a", "stop-opacity": "0" }),
-          );
-          defs.append(gradient);
+          // Hatched fill under the spent line, as in the reference's area chart
+          const hatch = svgEl("pattern", { id: "spent-hatch", width: "1.6", height: "1.6", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+          hatch.append(svgEl("rect", { width: "0.35", height: "1.6", fill: "rgba(255,255,255,0.28)" }));
+          defs.append(hatch);
           svg.append(defs);
-          const last = savedPts[n - 1];
-          svg.append(svgEl("path", { class: "area", d: `${smoothPath(savedPts)}L${last.x} 100L${savedPts[0].x} 100Z` }));
-          [["spent", spentPts], ["saved", savedPts]].forEach(([key, list]) => {
+          const last = spentPts[n - 1];
+          svg.append(svgEl("path", { class: "area", d: `${smoothPath(spentPts)}L${last.x} 100L${spentPts[0].x} 100Z` }));
+          [["saved", savedPts], ["spent", spentPts]].forEach(([key, list]) => {
             const solid = partial ? list.slice(0, -1) : list;
             const attrs = { class: key, "vector-effect": "non-scaling-stroke" };
             if (solid.length > 1) svg.append(svgEl("path", { ...attrs, d: smoothPath(solid) }));
             if (partial) svg.append(svgEl("path", { ...attrs, class: `${key} partial`, d: smoothPath(list.slice(-2)) }));
           });
-          plot.append(svg);
 
           const guide = el("div", "guide");
+          plot.append(guide, svg);
           const dotSpent = el("span", "dot dot-spent");
           const dotSaved = el("span", "dot dot-saved");
           const tooltip = el("div", "tooltip");
           tooltip.setAttribute("aria-hidden", "true");
-          plot.append(guide, dotSpent, dotSaved, tooltip);
+          plot.append(dotSaved, dotSpent, tooltip);
 
           plot.tabIndex = 0;
           plot.setAttribute("role", "img");
@@ -660,10 +836,12 @@
 
           const xAxis = el("div", "x-axis");
           xAxis.setAttribute("aria-hidden", "true");
+          // A month of daily points: label about every fifth day so they never collide
+          const every = n > 12 ? Math.ceil(n / 6) : 1;
           series.forEach((p, i) => {
-            // "so far" lives in the tooltip and table; the dashed line marks it here
             const label = el("small", "", p.label);
             label.style.left = `${xAt(i)}%`;
+            if (i % every !== 0 && i !== n - 1) label.style.visibility = "hidden";
             xAxis.append(label);
           });
 
@@ -736,19 +914,68 @@
           );
           tooltip.style.left = `${x}%`;
           tooltip.classList.toggle("flip", x > 60);
-          [...xAxis.children].forEach((label, i) => label.classList.toggle("is-active", i === index));
+          [...xAxis.children].forEach((label, i) => {
+            label.classList.toggle("is-active", i === index);
+            if (i === index) label.style.visibility = "";
+          });
         }
 
-        /* ---------- Ring chart ---------- */
-        function renderRing() {
-          const body = $("ring-body");
-          body.classList.toggle("is-budgets", state.ringView === "budgets");
-          $("ring-title").textContent = state.ringView === "budgets" ? `${FT.monthLong(TODAY.slice(0, 7))} budgets` : "Where your money went";
-          if (state.ringView === "budgets") {
-            renderBudgets(body);
+        /* ---------- Budgets strip (this month, view-only) ---------- */
+        function renderBudgetStrip() {
+          const month = TODAY.slice(0, 7);
+          const planned = state.budgets[month] || {};
+          const names = FT.SPEND_CATEGORIES.filter((c) => Object.hasOwn(planned, c));
+          const title = $("strip-title");
+          title.replaceChildren(document.createTextNode(`${FT.monthShort(month)} budgets`));
+          const body = $("strip-body");
+
+          if (names.length === 0) {
+            body.replaceChildren(emptyWithLink(`No budgets for ${FT.monthLong(month)} yet.`, "budgets.html", "Set up budgets"));
             return;
           }
+
+          const spent = {};
+          state.transactions
+            .filter((t) => t.type === "spent" && t.date.startsWith(month))
+            .forEach((t) => { spent[t.category] = roundMoney((spent[t.category] || 0) + t.amount); });
+          const rows = names.map((c) => ({ name: c, planned: planned[c], used: spent[c] || 0 }));
+          const left = sum(rows, (r) => Math.max(roundMoney(r.planned - r.used), 0));
+          title.append(el("small", "num", `${money(left, true)} left`));
+
+          const list = el("ul", "strip-list");
+          // Scrolls sideways when there are many envelopes, so it takes keyboard focus too
+          list.tabIndex = 0;
+          list.setAttribute("aria-label", `${FT.monthLong(month)} budgets`);
+          rows.forEach((r) => {
+            const diff = roundMoney(r.planned - r.used);
+            const isOut = diff <= 0 && (r.planned > 0 || r.used > 0);
+            const pct = r.planned > 0 ? Math.round((r.used / r.planned) * 100) : r.used > 0 ? 100 : 0;
+            let status = `${money(diff, true)} left`;
+            if (r.planned > 0 && diff === 0) status = "Used up";
+            else if (diff < 0) status = `${money(-diff, true)} over`;
+            else if (r.planned === 0) status = r.used > 0 ? `${money(r.used, true)} over` : "Empty";
+
+            const li = el("li");
+            const top = el("div", "strip-top");
+            top.append(el("span", "", r.name), el("small", `num${isOut ? " is-out" : ""}`, `${pct}%`));
+            const meter = el("div", "meter");
+            meter.setAttribute("role", "img");
+            meter.setAttribute("aria-label", `${r.name}: ${pct}% of the budget used`);
+            const fill = el("span", isOut ? "is-out" : "");
+            fill.style.width = "0%";
+            requestAnimationFrame(() => { fill.style.width = `${Math.min(pct, 100)}%`; });
+            meter.append(fill);
+            li.append(top, el("small", "strip-left num", status), meter);
+            list.append(li);
+          });
+          body.replaceChildren(list);
+        }
+
+        /* ---------- Where your money went (columns) ---------- */
+        function renderSpendColumns() {
+          const body = $("spend-body");
           const totals = totalsFor(state.range);
+          $("spend-span").textContent = totals.spent > 0 ? `${money(totals.spent, true)}, ${rangeSpan()}` : rangeSpan();
 
           if (totals.spent <= 0) {
             body.replaceChildren(emptyWithLink(`No spending recorded ${state.range === "6m" ? "in the " : ""}${rangeSpan()} yet.`));
@@ -759,94 +986,92 @@
           const slices = sorted.length <= 4
             ? sorted.map(([name, value]) => ({ name, value }))
             : sorted.slice(0, 3).map(([name, value]) => ({ name, value })).concat({
-                name: `Other: ${sorted.slice(3).map(([name]) => name.toLowerCase()).join(", ")}`,
+                name: "Other",
+                detail: sorted.slice(3).map(([name]) => name).join(", "),
                 value: roundMoney(sum(sorted.slice(3), ([, v]) => v)),
               });
 
-          const svg = svgEl("svg", { class: "ring", viewBox: "0 0 220 220", "aria-hidden": "true" });
-          const group = svgEl("g", { transform: "rotate(-90 110 110)" });
+          const list = el("ul", "columns");
           slices.forEach((slice, i) => {
-            const r = RING_RADII[i];
-            const circumference = 2 * Math.PI * r;
-            const length = (slice.value / totals.spent) * circumference;
-            group.append(svgEl("circle", { class: "track", cx: 110, cy: 110, r }));
-            const arc = svgEl("circle", { cx: 110, cy: 110, r, stroke: RING_COLORS[i], "stroke-dasharray": `0 ${circumference}` });
-            group.append(arc);
-            // Draw each arc in from zero on the next frame
-            requestAnimationFrame(() => arc.setAttribute("stroke-dasharray", `${Math.max(length, 0.01)} ${circumference}`));
-          });
-          svg.append(group);
-
-          const detail = el("div", "ring-detail");
-          const total = el("p", "ring-total");
-          const value = el("data", "num", money(totals.spent));
-          value.value = String(totals.spent);
-          total.append(el("small", "", `Total spent, ${rangeSpan()}`), value);
-
-          const legend = el("ul", "legend");
-          slices.forEach((slice, i) => {
+            const pct = Math.round((slice.value / totals.spent) * 100);
             const li = el("li");
-            const swatch = el("i", "swatch");
-            swatch.style.background = RING_COLORS[i];
-            const name = el("span", "legend-name", slice.name);
-            name.append(el("small", "num", money(slice.value)));
-            li.append(swatch, name, el("span", "legend-pct num", `${Math.round((slice.value / totals.spent) * 100)}%`));
-            legend.append(li);
+            const track = el("div", "col-track");
+            track.setAttribute("role", "img");
+            track.setAttribute("aria-label", `${slice.name}${slice.detail ? ` (${slice.detail})` : ""}: ${pct}% of spending, ${money(slice.value)}`);
+            const fill = el("span", "col-fill");
+            fill.style.background = COLUMN_STYLES[i].fill;
+            fill.style.height = `${pct}%`;
+            track.append(el("span", "col-pct num", `${pct}%`), fill);
+            const name = el("span", "col-name", slice.name);
+            if (slice.detail) name.title = slice.detail;
+            name.append(el("small", "num", FT.moneyShort(slice.value)));
+            li.append(track, name);
+            list.append(li);
           });
-          detail.append(total, legend);
-          body.replaceChildren(svg, detail);
+          body.replaceChildren(list);
         }
 
-        /* ---------- Budgets view (this month, view-only) ---------- */
-        function renderBudgets(body) {
-          const month = TODAY.slice(0, 7);
-          const planned = state.budgets[month] || {};
-          const names = FT.SPEND_CATEGORIES.filter((c) => Object.hasOwn(planned, c));
-          const manage = el("a", "card-link", names.length ? "Manage budgets" : "Set up budgets");
-          manage.href = "budgets.html";
+        /* ---------- Debts: paid-off gauge + what's due next ---------- */
+        function gaugeSvg(ratio) {
+          const r = 80;
+          const length = Math.PI * r; // half circle
+          const svg = svgEl("svg", { class: "gauge", viewBox: "0 0 200 112", "aria-hidden": "true" });
+          const arc = "M20 100 A80 80 0 0 1 180 100";
+          svg.append(svgEl("path", { class: "track", d: arc, fill: "none", "stroke-width": "16", "stroke-linecap": "round" }));
+          const value = svgEl("path", {
+            class: "value", d: arc, fill: "none", "stroke-width": "16", "stroke-linecap": "round",
+            "stroke-dasharray": `0 ${length}`,
+          });
+          svg.append(value);
+          const angle = Math.PI * (1 - ratio);
+          const knob = svgEl("circle", { class: "knob", cx: 100 + r * Math.cos(angle), cy: 100 - r * Math.sin(angle), r: "11", "stroke-width": "5" });
+          svg.append(knob);
+          requestAnimationFrame(() => value.setAttribute("stroke-dasharray", `${Math.max(ratio * length, 0.01)} ${length}`));
+          return svg;
+        }
 
-          if (names.length === 0) {
-            const box = el("div", "empty");
-            box.append(el("p", "", `No budgets for ${FT.monthLong(month)} yet.`), manage);
-            body.replaceChildren(box);
+        function renderDebts() {
+          const body = $("debts-body");
+          const statuses = debtStatuses();
+          if (statuses.length === 0) {
+            body.replaceChildren(emptyWithLink("No debts yet. Note who owes you, or what you owe.", "debts.html#add", "Add a debt"));
             return;
           }
 
-          const spent = {};
-          state.transactions
-            .filter((t) => t.type === "spent" && t.date.startsWith(month))
-            .forEach((t) => { spent[t.category] = roundMoney((spent[t.category] || 0) + t.amount); });
+          // The gauge shows what you owe; with nothing owed, what others are paying back
+          const owe = statuses.filter((s) => s.debt.direction === "iOwe");
+          const group = owe.length ? owe : statuses;
+          const total = sum(group, (s) => s.debt.total);
+          const paid = sum(group, (s) => s.paid);
+          const ratio = total ? Math.min(paid / total, 1) : 0;
+          const pct = Math.round(ratio * 100);
 
-          const rows = names.map((c) => ({ name: c, planned: planned[c], used: spent[c] || 0 }));
-          const left = sum(rows, (r) => Math.max(roundMoney(r.planned - r.used), 0));
-          const total = el("p", "ring-total");
-          const value = el("data", "num", money(left));
-          value.value = String(roundMoney(left));
-          total.append(el("small", "", `Left of ${money(sum(rows, (r) => r.planned))} planned this month`), value);
+          const wrap = el("div", "gauge-wrap");
+          const text = el("div", "gauge-text");
+          const figure = el("data", "num", `${pct}`);
+          figure.value = String(pct);
+          figure.append(el("small", "", "%"));
+          text.append(figure, el("small", "", owe.length ? "of what you owe is paid off" : "of what you're owed is back"));
+          wrap.append(gaugeSvg(ratio), text);
+          wrap.setAttribute("role", "img");
+          wrap.setAttribute("aria-label", `${pct}% ${owe.length ? "of what you owe is paid off" : "of what you're owed is back"}: ${money(paid, true)} of ${money(total, true)}`);
 
-          const list = el("ul", "budget-list");
-          rows.forEach((r) => {
-            const diff = roundMoney(r.planned - r.used);
-            let status = `${money(diff, true)} left`;
-            if (r.planned > 0 && diff === 0) status = "Used up";
-            else if (diff < 0) status = `${money(-diff, true)} over`;
-            else if (r.planned === 0) status = r.used > 0 ? `${money(r.used, true)} over` : "Empty";
-            const isOut = diff <= 0 && (r.planned > 0 || r.used > 0);
-
+          // Next up: open debts, soonest due first
+          const open = statuses.filter((s) => s.left > 0).sort((a, b) => a.debt.due.localeCompare(b.debt.due)).slice(0, 4);
+          const list = el("ul", "due-list");
+          open.forEach((s) => {
             const li = el("li");
-            const top = el("div", "budget-top");
-            top.append(el("span", "", r.name), el("small", `num${isOut ? " warn" : ""}`, status));
-            const bar = el("div", "budget-bar");
-            bar.setAttribute("aria-hidden", "true");
-            const fill = el("span", isOut ? "is-out" : "");
-            fill.style.width = "0%";
-            const pct = r.planned > 0 ? Math.min(r.used / r.planned, 1) * 100 : r.used > 0 ? 100 : 0;
-            requestAnimationFrame(() => { fill.style.width = `${pct}%`; });
-            bar.append(fill);
-            li.append(top, bar);
+            const who = el("span", "due-who", s.debt.name);
+            who.append(el("small", "", FT.DEBT_DIRECTIONS[s.debt.direction].chip));
+            const amt = el("span", "due-amt num", money(s.left, true));
+            amt.append(s.late > 0
+              ? el("small", "chip chip-danger", `${s.late} day${s.late === 1 ? "" : "s"} late`)
+              : el("small", "", `Due ${FT.dayMonth(s.debt.due)}`));
+            li.append(who, amt);
             list.append(li);
           });
-          body.replaceChildren(total, list, manage);
+          if (!open.length) list.append(el("li", "", "Everything is paid off."));
+          body.replaceChildren(wrap, list);
         }
 
         /* ---------- Latest transactions (read-only) ---------- */
@@ -864,43 +1089,31 @@
             return;
           }
 
-          const table = el("table");
-          table.append(el("caption", "sr-only", "Latest transactions, newest first"));
-          const thead = el("thead");
-          const headRow = el("tr");
-          [["Description", ""], ["Date", "col-date"], ["Type", ""], ["Amount", ""]].forEach(([label, cls]) => {
-            const th = el("th", cls, label);
-            th.scope = "col";
-            headRow.append(th);
-          });
-          thead.append(headRow);
-
-          const tbody = el("tbody");
+          const list = el("ul", "tx-list");
+          list.setAttribute("aria-label", "Latest transactions, newest first");
           latest.forEach((t) => {
             const type = TX_TYPES[t.type];
-            const row = el("tr");
-            const what = el("td", "", t.description);
-            what.append(el("small", "", t.category));
-            const kind = el("td");
-            kind.append(el("small", `chip ${type.chip}`.trim(), type.label));
-            row.append(what, el("td", "col-date", FT.dayMonth(t.date)), kind, el("td", `amount${type.sign > 0 ? " pos" : ""}`, FT.signedMoney(t)));
-            tbody.append(row);
+            const li = el("li");
+            const badge = el("span", `tx-icon${type.flow === "out" ? " out" : type.flow === "saved" ? " saved" : ""}`);
+            badge.append(icon(type.icon));
+            const what = el("span", "tx-what");
+            // Fixed-category types ("Income", "Savings") would only repeat themselves
+            what.append(el("span", "", t.description), el("small", "", type.category ? type.label : `${type.label}, ${t.category}`));
+            const amt = el("span", `tx-amt num${type.sign > 0 ? " pos" : ""}`, FT.signedMoney(t));
+            amt.append(el("small", "", FT.dayMonth(t.date)));
+            li.append(badge, what, amt);
+            list.append(li);
           });
-          table.append(thead, tbody);
-          wrap.replaceChildren(table);
-        }
-
-        /* ---------- Debts ---------- */
-        function renderDebts() {
-          FT.renderDebtSummary($("debts-body"), state.debts, state.transactions);
+          wrap.replaceChildren(list);
         }
 
         function renderAll() {
-          renderStats();
+          renderSummary();
           renderChart();
-          renderRing();
-          renderTransactions();
+          renderBudgetStrip();
+          renderSpendColumns();
           renderDebts();
+          renderTransactions();
         }
 
         /* ---------- Wire up ---------- */
@@ -910,23 +1123,16 @@
           state.range = button.dataset.range;
           state.activeIndex = null;
           $("range-group").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-          renderStats();
+          renderSummary();
           renderChart();
-          renderRing();
-        });
-
-        $("ring-switch").addEventListener("click", (event) => {
-          const button = event.target.closest("button[data-view]");
-          if (!button || button.dataset.view === state.ringView) return;
-          state.ringView = button.dataset.view;
-          $("ring-switch").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-          renderRing();
+          renderSpendColumns();
         });
 
         function init() {
           FT.injectSprite();
           FT.renderSidebar("dashboard");
           FT.initCurrencySelect($("currency"), renderAll);
+          $("today").textContent = FT.weekdayDate(TODAY);
           renderRangeButtons();
           const loaded = FT.loadTransactions();
           const debts = FT.loadDebts();
@@ -951,6 +1157,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261207"></script>
+    <script src="finance/motion.js?v=20261208"></script>
   </body>
 </html>
