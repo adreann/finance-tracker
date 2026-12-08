@@ -36,10 +36,10 @@ No account, no server, no tracking.
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/home.png" alt="Home page with the headline and the product preview tabs"><br><sub><b>Home</b>: scroll through the product preview tabs</sub></td>
-    <td width="50%"><img src="docs/screenshots/dashboard-dark.png" alt="The dashboard in dark mode"><br><sub><b>Dark mode</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/dashboard-light.png" alt="The dashboard in light mode"><br><sub><b>Light mode</b>: switch in the top bar or Settings</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/debts.png" alt="Debts page with an overdue debt highlighted in red"><br><sub><b>Debts</b>: overdue in red</sub></td>
+    <td><img src="docs/screenshots/debts.png" alt="Debts page with totals in the mint band and an overdue debt highlighted in red"><br><sub><b>Debts</b>: overdue in red</sub></td>
     <td><img src="docs/screenshots/budgets.png" alt="Budgets page with one envelope card per category"><br><sub><b>Budgets</b>: one envelope per category</sub></td>
   </tr>
   <tr>
@@ -60,7 +60,7 @@ No account, no server, no tracking.
 - **Starts empty.** Every page shows a clear empty state until you add your first transaction, budget or debt.
 - **A quick tour** the first time you open the app. You can show it again from Settings.
 - **Scroll and text animations** with GSAP and ScrollTrigger: headings rise word by word, cards fade in as you scroll, and the home page's product tabs move with the scroll and fill a progress bar.
-- **Light and dark themes,** plus a collapsible sidebar.
+- **Dark by default, with a light theme.** A pill top bar on desktop and a bottom bar on phones.
 - **Animations you control:** On (default), Match device (follows your system's reduce-motion setting) or Off.
 - **Backups:** download your data as a file and restore it later.
 - **Currencies:** MYR, USD, EUR, GBP and IDR (Indonesian rupiah). The exchange rates are fixed demo values.
@@ -93,7 +93,7 @@ finance-tracker/
 ├── settings.html
 ├── finance/
 │   ├── app.css           Shared styles (sized in vw)
-│   ├── app.js            Data, storage, sidebar, dialogs and the tour
+│   ├── app.js            Data, storage, top bar, dialogs and the tour
 │   ├── motion.js         GSAP page, scroll and text animations
 │   └── theme.js          Applies theme and animation settings before the page paints
 └── docs/screenshots/     Images for this README
