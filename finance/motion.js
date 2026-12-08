@@ -80,6 +80,45 @@
     return inners;
   }
 
+  // Wrap each word in a span that can fade in from a blur. Keeps line spans (and their
+  // classes, like the grey first line) so two-tone headings stay two-tone.
+  // Screen readers get the original text once from a visually hidden copy.
+  function blurWords(heading) {
+    if (!heading || heading.dataset.split) return [];
+    const text = heading.textContent.trim().replace(/\s+/g, " ");
+    if (!text) return [];
+    heading.dataset.split = "1";
+    const words = [];
+    const wrap = (target, content) => {
+      content.trim().split(/\s+/).forEach((word, i) => {
+        if (i) target.append(" ");
+        const span = document.createElement("span");
+        span.className = "blur-word";
+        span.textContent = word; // textContent only: never parse markup
+        target.append(span);
+        words.push(span);
+      });
+    };
+    const visual = document.createElement("span");
+    visual.setAttribute("aria-hidden", "true");
+    [...heading.childNodes].forEach((node) => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const line = node.cloneNode(false); // same tag and classes, no content
+        wrap(line, node.textContent);
+        visual.append(line, " ");
+      } else if (node.textContent.trim()) {
+        wrap(visual, node.textContent);
+        visual.append(" ");
+      }
+    });
+    const label = document.createElement("span");
+    label.className = "sr-only";
+    label.textContent = text;
+    heading.replaceChildren(label, visual);
+    return words;
+  }
+  const BLUR_FROM = () => ({ autoAlpha: 0, y: vw(0.8), filter: "blur(" + vw(0.9) + "px)" });
+
   // Count a single amount up from zero ("RM 15,636" or "+RM 498.30 (35%)" is skipped:
   // only text with exactly one number counts). Stops if the page rewrites the text.
   const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
@@ -205,7 +244,7 @@
   function headingsOnScroll() {
     $$(SCROLL_HEADINGS)
       .filter((heading) => shown(heading) && !heading.matches(".sr-only") &&
-        !heading.closest("dialog, .top, .verdict, .features-header, [hidden]"))
+        !heading.closest("dialog, .top, .verdict, .features-header, [data-blur], [hidden]"))
       .forEach((heading) => {
         const words = heading.children.length ? splitLeadingWords(heading) : split(heading);
         if (!words.length) return;
@@ -262,33 +301,148 @@
   function landingIntro() {
     const tl = gsap.timeline({ defaults: { ease: EASE } });
     enter(tl, ".site-header", { autoAlpha: 0, y: -vw(1) }, { duration: 0.8 }, 0);
-    enter(tl, split(document.querySelector(".hero h1")), { yPercent: 110 }, { duration: 1.1, stagger: 0.07 }, 0.15);
-    enter(tl, ".hero-lead", { autoAlpha: 0, y: vw(1) }, { duration: 0.9 }, 0.5);
-    enter(tl, ".hero-actions > *", { autoAlpha: 0, y: vw(1) }, { duration: 0.8, stagger: 0.08 }, 0.6);
-    enter(tl, ".hero-points li", { autoAlpha: 0, y: vw(0.6) }, { duration: 0.7, stagger: 0.07 }, 0.75);
+    // The misty photo settles from a slow zoom while the headline comes into focus
+    enter(tl, ".stage-photo", { autoAlpha: 0, scale: 1.12 }, { duration: 2.4, ease: "power2.out" }, 0);
+    enter(tl, blurWords(document.querySelector(".hero h1")), BLUR_FROM(), { duration: 1.2, stagger: 0.08 }, 0.2);
+    enter(tl, ".hero-lead", { autoAlpha: 0, y: vw(1) }, { duration: 0.9 }, 0.7);
+    enter(tl, ".hero-actions > *", { autoAlpha: 0, y: vw(1) }, { duration: 0.8, stagger: 0.08 }, 0.8);
+    enter(tl, ".hero-points li", { autoAlpha: 0, y: vw(0.6) }, { duration: 0.7, stagger: 0.07 }, 0.95);
 
-    // Focal moment: the product window rises into focus, then its sheet fills in.
-    // On short screens it waits until it is scrolled to, so the moment isn't missed.
+    // Focal moment: the product window rises into focus over the rocks, then its sheet
+    // fills in. On short screens it waits until it is scrolled to, so it isn't missed.
     const appWindow = document.querySelector(".app-window");
     const onScroll = Boolean(appWindow) && belowFold(appWindow);
     const pt = onScroll
       ? gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: appWindow, start: "top 88%", once: true } })
       : tl;
-    const at = onScroll ? 0 : 0.75;
+    const at = onScroll ? 0 : 0.95;
     enter(pt, ".product .tabs", { autoAlpha: 0, y: vw(1) }, { duration: 0.8 }, at);
-    enter(pt, ".app-window", { autoAlpha: 0, y: vw(4), scale: 0.96, filter: "blur(" + vw(1) + "px)" }, { duration: 1.2 }, at + 0.05);
-    fillSheet(pt, at + 0.45); // rows start hidden, so the blurred window never shows a full sheet first
+    // No blur here: blurring the whole window (which has its own backdrop blur) over a photo is too heavy
+    enter(pt, ".app-window", { autoAlpha: 0, y: vw(6), scale: 0.94 }, { duration: 1.4 }, at + 0.05);
+    fillSheet(pt, at + 0.5); // rows start hidden, so the blurred window never shows a full sheet first
 
-    if (ScrollTrigger) productSlider();
-
-    // Features: the heading reveals once in view, then each feature as it is reached
-    const header = document.querySelector(".features-header");
-    if (header && ScrollTrigger) {
-      const st = gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: header, start: "top 82%", once: true } });
-      enter(st, split(header.querySelector("h2")), { yPercent: 110 }, { duration: 1, stagger: 0.06 }, 0);
-      enter(st, unique($$(":scope > :not(h2)", header)), { autoAlpha: 0, y: vw(1) }, { duration: 0.8, stagger: 0.08 }, 0.15);
+    if (!ScrollTrigger) return;
+    // The photo (with its fade) drifts slower than the page and fades out as the hero
+    // scrolls away, so the pinned product slider always sits on plain mist
+    const backdrop = document.querySelector(".stage-backdrop");
+    if (backdrop) {
+      gsap.fromTo(backdrop, { yPercent: 0, autoAlpha: 1 }, {
+        yPercent: 12, autoAlpha: 0, ease: "none",
+        scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+      });
     }
-    if (ScrollTrigger) revealOnScroll(unique($$(".feature-list > li")));
+    productSlider();
+    blurHeadingsOnScroll();
+    featureCards();
+    spotlight();
+    networkMap();
+    currencyArc();
+    closingScene();
+    revealOnScroll(unique($$(".features-header p, .feature-list > li, .net-facts > li, .arc-pill, .cur-text, .closing .btn, .site-footer")));
+  }
+
+  // Section headlines come into focus word by word as they scroll into view
+  function blurHeadingsOnScroll() {
+    $$("main [data-blur]").filter((heading) => !heading.closest(".hero") && shown(heading)).forEach((heading) => {
+      const words = blurWords(heading);
+      if (!words.length) return;
+      gsap.fromTo(words, BLUR_FROM(), {
+        ...AT_REST, duration: 1.1, ease: EASE, stagger: 0.07, clearProps: CLEAR,
+        scrollTrigger: { trigger: heading, start: "top 85%", once: true },
+      });
+    });
+  }
+
+  // Feature cards: the blurred photo settles, the glass card rises and its bars fill
+  function featureCards() {
+    $$(".feature").forEach((feature) => {
+      const tl = gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: feature, start: "top 82%", once: true } });
+      tl.fromTo($$(".glass-photo", feature), { scale: 1.35, filter: "blur(" + vw(1.4) + "px) saturate(1.1)" },
+        { scale: 1.12, filter: "blur(" + vw(0.45) + "px) saturate(1.1)", duration: 1.6, ease: "power3.out", clearProps: "transform,filter" }, 0);
+      enter(tl, $$(".glass-card", feature), { autoAlpha: 0, y: vw(3) }, { duration: 1.1 }, 0.25);
+      tl.fromTo($$(".glass-fill", feature), { scaleX: 0 }, { scaleX: 1, duration: 1.1, stagger: 0.08, clearProps: "transform" }, 0.55);
+    });
+  }
+
+  // Pinned scene: the card sharpens out of the blur, its chart draws, and two chips fly in
+  function spotlight() {
+    const section = document.querySelector(".spotlight");
+    const stage = section && section.querySelector(".spot-stage");
+    if (!stage) return;
+    const header = document.querySelector(".site-header");
+    const headerHeight = () => (header ? header.offsetHeight : 0);
+    // Pin the whole section (heading included) centred under the header when it fits;
+    // on short screens centre the stage instead and let the heading sit above the fold
+    function pinStart() {
+      const top = headerHeight();
+      const room = window.innerHeight - top;
+      const height = section.offsetHeight;
+      if (height <= room) return "top " + (top + (room - height) / 2) + "px";
+      const stageMiddle = stage.offsetTop - section.offsetTop + stage.offsetHeight / 2;
+      return "top " + (top + room / 2 - stageMiddle) + "px";
+    }
+    const tl = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: section,
+        pin: true,
+        start: pinStart,
+        end: () => "+=" + window.innerHeight * 1.1,
+        scrub: 0.6,
+        invalidateOnRefresh: true,
+      },
+    });
+    tl.fromTo(".spot-wood", { scale: 1.25, xPercent: -4 }, { scale: 1, xPercent: 0, duration: 1 }, 0)
+      .fromTo(".spot-card", { scale: 0.86 }, { scale: 1, duration: 0.55 }, 0)
+      // Only the photo inside blurs (one small image), not the whole card
+      .fromTo(".spot-moss", { scale: 1.35, filter: "blur(" + vw(1.6) + "px) brightness(0.85)" },
+        { scale: 1.08, filter: "blur(" + vw(0.3) + "px) brightness(0.85)", duration: 0.8 }, 0)
+      .fromTo(".spot-ui > :not(.spot-list)", { autoAlpha: 0, y: vw(1.5) }, { autoAlpha: 1, y: 0, duration: 0.3, stagger: 0.06 }, 0.2)
+      .fromTo(".spot-line path", { strokeDashoffset: 1, strokeDasharray: 1 }, { strokeDashoffset: 0, duration: 0.4 }, 0.3)
+      .fromTo(".spot-list li", { autoAlpha: 0, x: -vw(1) }, { autoAlpha: 1, x: 0, duration: 0.2, stagger: 0.07 }, 0.4)
+      .fromTo(".spot-chip-a", { autoAlpha: 0, x: -vw(6), y: vw(2) }, { autoAlpha: 1, x: 0, y: 0, duration: 0.35, ease: "power2.out" }, 0.55)
+      .fromTo(".spot-chip-b", { autoAlpha: 0, x: vw(6), y: -vw(2) }, { autoAlpha: 1, x: 0, y: 0, duration: 0.35, ease: "power2.out" }, 0.65)
+      .to({}, { duration: 0.25 }); // a short hold before the page moves on
+    // The month's total counts up as the card arrives
+    ScrollTrigger.create({
+      trigger: stage, start: "top 80%", once: true,
+      onEnter: () => $$(".spot-total data, .spot-chip data").forEach((node) => countUp(node, 0.2)),
+    });
+  }
+
+  // Network map: lines draw out from the core as you scroll, then the pages appear
+  function networkMap() {
+    const map = document.querySelector(".net-map");
+    if (!map) return;
+    gsap.fromTo(".net-lines", { "--drawn": 0 }, {
+      "--drawn": 1, ease: "none",
+      scrollTrigger: { trigger: map, start: "top 80%", end: "center 55%", scrub: 0.6 },
+    });
+    const tl = gsap.timeline({ defaults: { ease: EASE }, scrollTrigger: { trigger: map, start: "top 75%", once: true } });
+    // Children only: the core and nodes keep their own centring transform
+    enter(tl, $$(".net-core > *"), { autoAlpha: 0, y: vw(0.8) }, { duration: 0.8, stagger: 0.06 }, 0);
+    enter(tl, $$(".net-node"), { autoAlpha: 0 }, { duration: 0.6, stagger: 0.08 }, 0.3);
+    enter(tl, $$(".net-node .icon"), { scale: 0.4 }, { duration: 0.9, stagger: 0.08, ease: "back.out(1.8)" }, 0.3);
+  }
+
+  // Currency arc turns with the scroll; the symbols counter-turn to stay upright
+  function currencyArc() {
+    const ring = document.querySelector(".arc-ring");
+    if (!ring) return;
+    gsap.fromTo(ring, { "--spin": "-40deg" }, {
+      "--spin": "40deg", ease: "none",
+      scrollTrigger: { trigger: ".currencies", start: "top bottom", end: "bottom top", scrub: 0.5 },
+    });
+  }
+
+  // Closing: the foggy stones ease back as the section scrolls into place
+  function closingScene() {
+    const photo = document.querySelector(".closing-photo");
+    if (!photo) return;
+    gsap.fromTo(photo, { scale: 1.18 }, {
+      scale: 1, ease: "none",
+      scrollTrigger: { trigger: ".closing", start: "top bottom", end: "bottom bottom", scrub: true },
+    });
   }
 
   // Landing product tabs as a scroll slider, on every screen size: the section pins under
@@ -452,7 +606,7 @@
       if (reduced()) return; // turned on during this visit: leave straight away
       event.preventDefault();
       const go = () => location.assign(url.href);
-      const leaving = isLanding ? $$("body > header, body > main") : $$("main");
+      const leaving = isLanding ? $$("body > header, body > main, body > footer") : $$("main");
       gsap.to(leaving, { autoAlpha: 0, y: -vw(0.6), duration: 0.22, ease: "power2.in", onComplete: go });
       setTimeout(go, 500); // never get stuck if the tween is interrupted
     });

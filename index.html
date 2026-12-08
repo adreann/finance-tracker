@@ -37,13 +37,21 @@
         --accent-text: #1f4d36;
         --inverse: #1d1d1d; /* dark fills with light text: logo mark, chips */
         --on-inverse: #fff;
-        --header-bg: rgba(255, 255, 255, 0.88);
+        --header-bg: rgba(241, 243, 243, 0.82);
         --tab-line: rgba(20, 20, 20, 0.1);
         --divider: #d9d9d5;
         --glass-top: rgba(255, 255, 255, 0.35);
         --glass-mid: rgba(255, 255, 255, 0.85);
         --glass-border: rgba(255, 255, 255, 0.7);
         --focus: #1f4d36;
+        /* Landing palette: mist, stone, moss and a touch of gold */
+        --page: #f1f3f3;
+        --tone-soft: #827971; /* second headline line: 3.9:1 on --page */
+        --moss: #8d8c59;
+        --moss-deep: #534c29;
+        --gold: #926c30;
+        --grid: rgba(20, 20, 20, 0.06);
+        --photo-filter: none;
         color-scheme: light;
 
         --u: 1vw;
@@ -86,6 +94,12 @@
         --glass-mid: rgba(31, 36, 33, 0.85);
         --glass-border: rgba(255, 255, 255, 0.08);
         --focus: #c3ec78;
+        --page: #101311;
+        --tone-soft: #8b877f;
+        --moss: #a6a56d;
+        --moss-deep: #c9c79a;
+        --grid: rgba(255, 255, 255, 0.05);
+        --photo-filter: brightness(0.38) saturate(0.85);
       }
       /* The dark button would vanish on a dark page, so it turns lime */
       :root[data-theme="dark"] .btn-dark {
@@ -118,7 +132,7 @@
         font-size: var(--fs-base);
         line-height: 1.6;
         color: var(--text);
-        background: var(--surface);
+        background: var(--page);
       }
 
       h1,
@@ -134,11 +148,15 @@
 
       h1 {
         font-size: var(--fs-h1);
+        font-weight: 500;
         line-height: 1.05;
+        letter-spacing: calc(var(--u) * -0.12);
       }
 
       h2 {
         font-size: var(--fs-h2);
+        font-weight: 500;
+        letter-spacing: calc(var(--u) * -0.06);
       }
 
       h3 {
@@ -227,6 +245,11 @@
       .btn-sm {
         padding: calc(var(--u) * 0.65) calc(var(--u) * 1.4);
         font-size: var(--fs-sm);
+      }
+
+      .btn-xs {
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 1);
+        font-size: var(--fs-xs);
       }
 
       .btn-dark {
@@ -456,43 +479,88 @@
       }
       .legal-foot p { color: var(--muted); }
 
-      /* ===== Hero ===== */
+      /* ===== Hero (over the misty rocks photo) ===== */
+      .stage {
+        position: relative;
+        isolation: isolate;
+        overflow-x: clip; /* the photo's zoom never adds a sideways scrollbar */
+      }
+
+      .stage-backdrop {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        height: max(100vh, calc(var(--u) * 64));
+        overflow: hidden;
+        will-change: transform, opacity;
+      }
+
+      .stage-photo {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 78%;
+        filter: var(--photo-filter);
+      }
+
+      /* Fades the photo into the page (and a soft glow behind the headline). It sits in
+         the same layer as the photo, so the two always move together. A gradient on
+         top paints once; a mask on the photo would repaint every frame. */
+      .stage-backdrop::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 42% 34% at 50% 36%, color-mix(in srgb, var(--page) 62%, transparent), transparent 100%),
+          linear-gradient(to bottom, transparent 0%, transparent 50%, var(--page) 100%);
+      }
+
+      .two-tone .line {
+        display: block;
+      }
+
+      .tone-soft {
+        color: var(--tone-soft);
+      }
+
       .hero {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: calc(var(--u) * 1.8);
-        padding: calc(var(--u) * 5) var(--gutter) calc(var(--u) * 3.5);
+        align-items: center;
+        gap: calc(var(--u) * 1.6);
+        padding: calc(var(--u) * 6.5) var(--gutter) calc(var(--u) * 3);
+        text-align: center;
       }
 
-
-
       .hero h1 {
-        max-width: calc(var(--u) * 58);
+        max-width: calc(var(--u) * 66);
       }
 
       .hero-lead {
-        max-width: calc(var(--u) * 46);
+        max-width: calc(var(--u) * 42);
         font-size: var(--fs-lead);
       }
 
       .hero-actions {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         align-items: center;
         gap: calc(var(--u) * 1);
-        margin-top: calc(var(--u) * 0.8);
+        margin-top: calc(var(--u) * 0.6);
       }
 
       /* Three short promises under the buttons */
       .hero-points {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         gap: calc(var(--u) * 1) calc(var(--u) * 3);
-        margin-top: calc(var(--u) * 1.4);
-        padding-top: calc(var(--u) * 1.6);
+        margin-top: calc(var(--u) * 0.6);
         list-style: none;
-        border-top: var(--line-w) solid var(--line);
       }
 
       .hero-point {
@@ -805,43 +873,141 @@
         text-align: center !important;
       }
 
-      /* ===== Features (the 4 workflow steps) ===== */
+      /* ===== Features: frosted cards over blurred moss ===== */
       .features {
         display: flex;
         flex-direction: column;
         gap: calc(var(--u) * 3.5);
         padding: calc(var(--u) * 6) var(--gutter) calc(var(--u) * 7);
-        background: var(--soft);
       }
 
       .features-header {
         display: flex;
-        flex-direction: column;
-        gap: calc(var(--u) * 1);
-        max-width: calc(var(--u) * 52);
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1.4) calc(var(--u) * 4);
       }
 
+      .features-header h2 {
+        max-width: calc(var(--u) * 36);
+      }
+
+      .features-header p {
+        max-width: calc(var(--u) * 26);
+      }
 
       .feature-list {
         display: flex;
         flex-wrap: wrap;
-        gap: calc(var(--u) * 3);
+        gap: calc(var(--u) * 2.4);
         list-style: none;
       }
 
       .feature {
         display: flex;
-        flex: 1 1 calc(var(--u) * 17);
+        flex: 1 1 calc(var(--u) * 20);
         flex-direction: column;
-        align-items: flex-start;
         gap: calc(var(--u) * 0.8);
-        padding-top: calc(var(--u) * 1.2);
-        border-top: var(--line-w) solid var(--divider);
+      }
+
+      .feature > p {
+        min-height: 3.2em; /* two lines, so the cards line up */
+      }
+
+      .glass-media {
+        position: relative;
+        isolation: isolate;
+        aspect-ratio: 4 / 4.4;
+        margin-top: calc(var(--u) * 0.6);
+        overflow: hidden;
+        background: var(--moss-deep);
+        border-radius: calc(var(--u) * 1.6);
+      }
+
+      .glass-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(calc(var(--u) * 0.45)) saturate(1.1);
+        transform: scale(1.12);
+      }
+
+      .glass-card {
+        position: absolute;
+        right: calc(var(--u) * 1.4);
+        bottom: calc(var(--u) * 1.4);
+        left: calc(var(--u) * 1.4);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 1.4);
+        color: #fff;
+        background: rgba(255, 255, 255, 0.2);
+        border: var(--line-w) solid rgba(255, 255, 255, 0.42);
+        border-radius: calc(var(--u) * 1.2);
+        box-shadow:
+          inset 0 calc(var(--u) * 0.1) 0 rgba(255, 255, 255, 0.35),
+          0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.18);
+        /* the photo behind is already blurred, so no backdrop-filter is needed */
+      }
+
+      .glass-label,
+      .glass-note {
+        font-size: var(--fs-sm);
+        color: rgba(255, 255, 255, 0.86);
+      }
+
+      .glass-total {
+        font-size: var(--fs-h3);
+        font-weight: 600;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .glass-bars {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.6);
+        padding-top: calc(var(--u) * 0.3);
+      }
+
+      .glass-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: calc(var(--u) * 0.3);
+        font-size: var(--fs-xs);
+      }
+
+      .glass-track {
+        display: block;
+        flex-basis: 100%;
+        height: calc(var(--u) * 0.35);
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.28);
+        border-radius: 50vw;
+      }
+
+      .glass-track-lg {
+        height: calc(var(--u) * 0.6);
+      }
+
+      .glass-fill {
+        display: block;
+        width: calc(var(--fill, 0) * 100%);
+        height: 100%;
+        background: #fff;
+        border-radius: inherit;
+        transform-origin: 0 50%;
       }
 
       .feature-link {
-        margin-top: auto;
-        padding-top: calc(var(--u) * 0.4);
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.4);
         font-weight: 500;
         color: var(--ink);
         text-decoration: none;
@@ -851,9 +1017,445 @@
         text-decoration: underline;
       }
 
-      .feature-link.is-soon {
+      /* ===== Spotlight (pinned scene over driftwood) ===== */
+      .spotlight {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.5);
+        padding: calc(var(--u) * 4) var(--gutter);
+        overflow: clip;
+      }
+
+      .spot-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: calc(var(--u) * 40);
+      }
+
+      .spot-wood {
+        position: absolute;
+        top: 15%;
+        left: calc(var(--gutter) * -1);
+        width: calc(100% + var(--gutter) * 2);
+        height: 70%;
+        object-fit: cover;
+        object-position: 50% 45%;
+        filter: var(--photo-filter) saturate(0.85);
+        will-change: transform;
+      }
+
+      /* Soft edges round the driftwood (an overlay, so scrolling never repaints a mask) */
+      .spot-stage::before {
+        content: "";
+        position: absolute;
+        top: -10%; /* taller than the photo, so its zoom never shows a hard edge */
+        left: calc(var(--gutter) * -1);
+        z-index: 1;
+        width: calc(100% + var(--gutter) * 2);
+        height: 120%;
+        background: radial-gradient(ellipse 58% 29% at 50% 50%, transparent 35%, var(--page) 72%);
+        pointer-events: none;
+      }
+
+      .spot-card {
+        position: relative;
+        z-index: 2;
+        width: calc(var(--u) * 22);
+        aspect-ratio: 3 / 4;
+        overflow: hidden;
+        color: #fff;
+        background: var(--moss-deep);
+        border-radius: calc(var(--u) * 1.8);
+        box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, 0.28);
+      }
+
+      .spot-moss {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(calc(var(--u) * 0.3)) brightness(0.85);
+        transform: scale(1.08);
+        will-change: transform, filter;
+      }
+
+      .spot-ui {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: calc(var(--u) * 0.7);
+        height: 100%;
+        padding: calc(var(--u) * 1.8);
+        background: linear-gradient(to top, rgba(10, 14, 10, 0.78), rgba(10, 14, 10, 0) 75%);
+      }
+
+      .spot-label {
+        font-size: var(--fs-sm);
+        color: rgba(255, 255, 255, 0.85);
+      }
+
+      .spot-total {
+        font-size: var(--fs-h2);
+        font-weight: 600;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .spot-line {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .spot-line path {
+        fill: none;
+        stroke: #fff;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+
+      .spot-list {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.45);
+        padding-top: calc(var(--u) * 0.6);
+        font-size: var(--fs-sm);
+        list-style: none;
+        border-top: var(--line-w) solid rgba(255, 255, 255, 0.3);
+      }
+
+      .spot-list li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.5);
+      }
+
+      .spot-chip {
+        position: absolute;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 0.9) calc(var(--u) * 1.2);
+        font-size: var(--fs-sm);
+        color: var(--ink);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: calc(var(--u) * 1);
+        box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.14);
+      }
+
+      .spot-chip-a {
+        top: 14%;
+        right: calc(50% + var(--u) * 9);
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .spot-chip-a strong {
+        font-size: var(--fs-h4);
+        font-weight: 600;
+        color: var(--ok);
+      }
+
+      .spot-chip-b {
+        bottom: 16%;
+        left: calc(50% + var(--u) * 9);
+      }
+
+      .spot-chip-b .icon {
+        color: var(--gold);
+      }
+
+      /* ===== Network map ===== */
+      .network {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 3);
+        padding: calc(var(--u) * 6) var(--gutter);
+      }
+
+      .net-map {
+        position: relative;
+        aspect-ratio: 2.3 / 1;
+      }
+
+      /* Faint grid that fades out towards the edges */
+      .net-map::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(var(--grid) var(--line-w), transparent var(--line-w)),
+          linear-gradient(90deg, var(--grid) var(--line-w), transparent var(--line-w));
+        background-size: calc(var(--u) * 4) calc(var(--u) * 4);
+        mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 30%, transparent 75%);
+      }
+
+      .net-lines {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .net-line {
+        fill: none;
+        stroke: var(--moss);
+        stroke-width: 1.4;
+        stroke-dasharray: 1;
+        stroke-dashoffset: calc(1 - var(--drawn, 1));
+      }
+
+      .net-core,
+      .net-node {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        transform: translate(-50%, -50%);
+      }
+
+      .net-core {
+        top: 50%;
+        left: 50%;
+        gap: calc(var(--u) * 0.3);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.8);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: calc(var(--u) * 1.2);
+        box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.08);
+      }
+
+      .net-core strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .net-core span,
+      .net-node span {
+        font-size: var(--fs-xs);
         color: var(--muted);
+      }
+
+      .net-core .icon {
+        width: calc(var(--u) * 1.6);
+        height: calc(var(--u) * 1.6);
+        color: var(--moss-deep);
+      }
+
+      /* A slow pulse round the core */
+      .net-core::after {
+        content: "";
+        position: absolute;
+        inset: calc(var(--u) * -0.6);
+        border: var(--line-w) solid var(--moss);
+        border-radius: calc(var(--u) * 1.6);
+        animation: core-pulse 2.8s ease-out infinite;
+      }
+
+      @keyframes core-pulse {
+        from { opacity: 0.7; transform: scale(0.96); }
+        to { opacity: 0; transform: scale(1.12); }
+      }
+
+      .net-nodes {
+        list-style: none;
+      }
+
+      .net-node {
+        gap: calc(var(--u) * 0.2);
+        width: calc(var(--u) * 12);
+      }
+
+      .net-node .icon {
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        margin-bottom: calc(var(--u) * 0.3);
+        padding: calc(var(--u) * 0.6);
+        color: var(--moss-deep);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50%;
+      }
+
+      .net-node strong {
+        font-size: var(--fs-sm);
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .net-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 2.4);
+        list-style: none;
+      }
+
+      .net-fact {
+        display: flex;
+        flex: 1 1 calc(var(--u) * 18);
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        padding-top: calc(var(--u) * 1.2);
+        border-top: var(--line-w) solid var(--divider);
+      }
+
+      .net-fact .icon {
+        color: var(--moss-deep);
+      }
+
+      /* ===== Currency arc ===== */
+      .currencies {
+        --ring: calc(var(--u) * 64);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 1.2);
+        padding: calc(var(--u) * 4) var(--gutter) calc(var(--u) * 7);
+        overflow: clip;
+        text-align: center;
+      }
+
+      .arc {
+        position: relative;
+        width: var(--ring);
+        height: calc(var(--ring) * 0.3);
+        overflow: hidden;
+      }
+
+      .arc::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 50%, var(--page) 100%);
+      }
+
+      .arc-ring {
+        position: absolute;
+        top: calc(var(--u) * 3);
+        left: 0;
+        width: var(--ring);
+        height: var(--ring);
+        border: var(--line-w) dashed var(--divider);
+        border-radius: 50%;
+        transform: rotate(var(--spin, 0deg));
+        will-change: transform;
+      }
+
+      .arc-coin {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: calc(var(--u) * 4.4);
+        height: calc(var(--u) * 4.4);
+        margin: calc(var(--u) * -2.2);
+        transform: rotate(var(--angle)) translateY(calc(var(--ring) / -2)) rotate(calc(var(--angle) * -1));
+      }
+
+      /* Counter-turn so the symbols stay upright while the ring spins */
+      .arc-coin span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--surface);
+        border: var(--line-w) solid var(--line);
+        border-radius: 50%;
+        box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.08);
+        transform: rotate(calc(var(--spin, 0deg) * -1));
+      }
+
+      .arc-pill {
+        margin-top: calc(var(--u) * -4);
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 1.6);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--page);
+        background: var(--moss-deep);
+        border-radius: 50vw;
+      }
+
+      .currencies h2 {
+        max-width: calc(var(--u) * 52);
+      }
+
+      .cur-text {
+        max-width: calc(var(--u) * 38);
+      }
+
+      /* ===== Closing call to action ===== */
+      .closing {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 2);
+        padding: calc(var(--u) * 12) var(--gutter) calc(var(--u) * 14);
+        overflow: clip;
+        text-align: center;
+      }
+
+      .closing-photo {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 60%;
+        filter: var(--photo-filter);
+        will-change: transform;
+      }
+
+      .closing::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+          radial-gradient(ellipse 50% 30% at 50% 50%, color-mix(in srgb, var(--page) 82%, transparent), transparent 100%),
+          linear-gradient(to bottom, var(--page) 0%, var(--page) 6%, transparent 45%);
+        pointer-events: none;
+      }
+
+      /* ===== Footer ===== */
+      .site-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 1.6) var(--gutter);
+        font-size: var(--fs-sm);
+        border-top: var(--line-w) solid var(--line);
+      }
+
+      .site-footer ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 1.6);
+        list-style: none;
+      }
+
+      .site-footer a {
+        color: var(--text);
         text-decoration: none;
+      }
+
+      .site-footer a:hover {
+        color: var(--ink);
+        text-decoration: underline;
       }
 
       /* Laptop widths: keep the small text steps at 11px or more */
@@ -890,7 +1492,11 @@
         }
 
         .feature {
-          flex-basis: 40vw;
+          flex-basis: calc(var(--u) * 18);
+        }
+
+        .spot-stage {
+          height: calc(var(--u) * 44);
         }
       }
 
@@ -995,6 +1601,70 @@
           flex-basis: 100%;
         }
 
+        .feature > p {
+          min-height: 0;
+        }
+
+        .features-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .spot-stage {
+          height: calc(var(--u) * 52);
+        }
+
+        .spot-card {
+          width: calc(var(--u) * 24);
+        }
+
+        .spot-chip-a {
+          top: 2%;
+          right: auto;
+          left: 0;
+        }
+
+        .spot-chip-b {
+          bottom: 2%;
+          left: auto;
+          right: 0;
+        }
+
+        .net-map {
+          aspect-ratio: 0.8 / 1;
+        }
+
+        .net-node {
+          width: calc(var(--u) * 11);
+        }
+
+        .net-node span {
+          display: none; /* names only on phones, so the map stays readable */
+        }
+
+        .currencies {
+          --ring: calc(var(--u) * 34);
+        }
+
+        .arc-coin {
+          width: calc(var(--u) * 3.6);
+          height: calc(var(--u) * 3.6);
+          margin: calc(var(--u) * -1.8);
+        }
+
+        .arc-pill {
+          margin-top: calc(var(--u) * -2);
+        }
+
+        .closing {
+          padding-block: calc(var(--u) * 8) calc(var(--u) * 10);
+        }
+
+        .site-footer {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
         .legal {
           width: 100%;
           max-width: 100%;
@@ -1044,6 +1714,11 @@
       }
 
       .split-mask > span {
+        display: inline-block;
+      }
+
+      /* Blur-in headline words (finance/motion.js blurWords) */
+      .blur-word {
         display: inline-block;
       }
 
@@ -1132,6 +1807,16 @@
         <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
         <path d="M3.5 10h17M8 3v4M16 3v4" />
       </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="10" rx="2" />
+        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+      </symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.6 3.3M6.6 7.6C4.7 8.9 3.2 10.8 2.5 12c1 1.8 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2" />
+      </symbol>
       <symbol id="i-bell" viewBox="0 0 24 24">
         <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
       </symbol>
@@ -1178,37 +1863,57 @@
     </header>
 
     <main id="main">
-      <section class="hero" id="top">
-        <h1>Take control of your money, one step at a time.</h1>
-
-        <p class="hero-lead">
-          Track your expenses, manage your budgets and understand your spending
-          habits, all in one simple, organized space.
-        </p>
-
-        <div class="hero-actions">
-          <a href="dashboard.html" class="btn btn-dark">
-            Get started for free
-            <svg class="icon"><use href="#i-arrow-right" /></svg>
-          </a>
-          <a href="#features" class="btn btn-light">Explore features</a>
+      <div class="stage">
+        <!-- Misty sea rocks behind the hero; photo and fade move as one layer -->
+        <div class="stage-backdrop" aria-hidden="true">
+          <img
+            class="stage-photo"
+            src="https://images.unsplash.com/photo-1488503648513-9b838ea1125f?w=1600&q=70&auto=format&fit=crop"
+            srcset="
+              https://images.unsplash.com/photo-1488503648513-9b838ea1125f?w=900&q=70&auto=format&fit=crop   900w,
+              https://images.unsplash.com/photo-1488503648513-9b838ea1125f?w=1600&q=70&auto=format&fit=crop 1600w,
+              https://images.unsplash.com/photo-1488503648513-9b838ea1125f?w=2400&q=70&auto=format&fit=crop 2400w"
+            sizes="100vw"
+            alt=""
+            fetchpriority="high"
+            decoding="async"
+          />
         </div>
 
-        <ul class="hero-points">
-          <li class="hero-point">
-            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-            No account needed
-          </li>
-          <li class="hero-point">
-            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-            Saved on your own device
-          </li>
-          <li class="hero-point">
-            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-            Free to use
-          </li>
-        </ul>
-      </section>
+        <section class="hero" id="top">
+          <h1 class="two-tone" data-blur>
+            <span class="line tone-soft">Take control of your money,</span>
+            <span class="line">one step at a time.</span>
+          </h1>
+
+          <p class="hero-lead">
+            Track your expenses, manage your budgets and understand your spending
+            habits, all in one calm, organized space.
+          </p>
+
+          <div class="hero-actions">
+            <a href="dashboard.html" class="btn btn-dark">
+              Get started for free
+              <svg class="icon"><use href="#i-arrow-right" /></svg>
+            </a>
+            <a href="#features" class="btn btn-light">Explore features</a>
+          </div>
+
+          <ul class="hero-points">
+            <li class="hero-point">
+              <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+              No account needed
+            </li>
+            <li class="hero-point">
+              <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+              Saved on your own device
+            </li>
+            <li class="hero-point">
+              <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+              Free to use
+            </li>
+          </ul>
+        </section>
 
       <section class="product" id="how-it-works" aria-label="Product preview">
         <!-- Tabs are rendered from workflowSteps -->
@@ -1238,20 +1943,128 @@
           </div>
         </div>
       </section>
+      </div>
 
       <section class="features" id="features" aria-labelledby="features-title">
         <header class="features-header">
-          <h2 id="features-title">Built around how you actually spend</h2>
+          <h2 id="features-title" data-blur>Clarity for every part of your money</h2>
           <p>
-            Instead of disconnected finance apps, notes, and messy receipts,
-            Finance Tracker links every step cleanly.
+            Budgets, reviews and debts in one place, instead of scattered notes,
+            apps and receipts.
           </p>
         </header>
 
-        <!-- Feature columns are rendered from workflowSteps -->
+        <!-- Feature columns are rendered from featureCards -->
         <ul class="feature-list"></ul>
       </section>
+
+      <!-- Pinned scene: the card comes into focus as you scroll -->
+      <section class="spotlight" aria-labelledby="spot-title">
+        <h2 id="spot-title" class="two-tone" data-blur>
+          <span class="line tone-soft">Your whole month,</span>
+          <span class="line">at a glance.</span>
+        </h2>
+        <div class="spot-stage">
+          <img
+            class="spot-wood"
+            src="https://images.unsplash.com/photo-1652047235870-18737db4e574?w=1800&q=70&auto=format&fit=crop"
+            srcset="
+              https://images.unsplash.com/photo-1652047235870-18737db4e574?w=900&q=70&auto=format&fit=crop   900w,
+              https://images.unsplash.com/photo-1652047235870-18737db4e574?w=1800&q=70&auto=format&fit=crop 1800w"
+            sizes="100vw"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <article class="spot-card" aria-label="Example month summary">
+            <img
+              class="spot-moss"
+              src="https://images.unsplash.com/photo-1515748058232-bed39a71b202?w=900&q=70&auto=format&fit=crop"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="spot-ui">
+              <p class="spot-label">December so far</p>
+              <p class="spot-total"><data data-money="2936.1"></data></p>
+              <svg class="spot-line" viewBox="0 0 200 60" aria-hidden="true">
+                <path pathLength="1" d="M2 50 C 30 46, 40 30, 62 34 S 98 18, 120 24 S 160 6, 198 10" />
+              </svg>
+              <ul class="spot-list"></ul>
+            </div>
+          </article>
+          <p class="spot-chip spot-chip-a">
+            <strong><data data-money="1240" data-sign="+"></data></strong>
+            <span>saved this month</span>
+            <a href="budgets.html" class="btn btn-dark btn-xs">View budget</a>
+          </p>
+          <p class="spot-chip spot-chip-b">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg>
+            <span>Rent is due in 3 days</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Every page, connected to the data on your device -->
+      <section class="network" aria-labelledby="net-title">
+        <h2 id="net-title" class="two-tone" data-blur>
+          <span class="line tone-soft">One app.</span>
+          <span class="line">Every part of your money.</span>
+        </h2>
+        <div class="net-map">
+          <svg class="net-lines" aria-hidden="true"></svg>
+          <p class="net-core">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg>
+            <strong>Your device</strong>
+            <span>Your data stays here</span>
+          </p>
+          <ul class="net-nodes" aria-label="Pages in Finance Tracker"></ul>
+        </div>
+        <ul class="net-facts"></ul>
+      </section>
+
+      <!-- Currencies on a slowly turning arc -->
+      <section class="currencies" aria-labelledby="cur-title">
+        <div class="arc" aria-hidden="true"><div class="arc-ring"></div></div>
+        <p class="arc-pill">MYR, USD, EUR, GBP and IDR</p>
+        <h2 id="cur-title" data-blur>Five currencies. One tap to switch.</h2>
+        <p class="cur-text">
+          Pick RM, $, &euro;, &pound; or Rp and every amount follows. Rates are fixed demo
+          rates, so check big figures against your bank.
+        </p>
+      </section>
+
+      <section class="closing" aria-labelledby="close-title">
+        <img
+          class="closing-photo"
+          src="https://images.unsplash.com/photo-1768573489551-1b3423e8269e?w=1800&q=70&auto=format&fit=crop"
+          srcset="
+            https://images.unsplash.com/photo-1768573489551-1b3423e8269e?w=900&q=70&auto=format&fit=crop   900w,
+            https://images.unsplash.com/photo-1768573489551-1b3423e8269e?w=1800&q=70&auto=format&fit=crop 1800w"
+          sizes="100vw"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <h2 id="close-title" class="two-tone" data-blur>
+          <span class="line">Take control of your money.</span>
+          <span class="line tone-soft">Start in under a minute.</span>
+        </h2>
+        <a href="dashboard.html" class="btn btn-dark">
+          Open Dashboard
+          <svg class="icon"><use href="#i-arrow-right" /></svg>
+        </a>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <p>Finance Tracker, a free portfolio project</p>
+      <ul>
+        <li><a href="#privacy" data-legal="privacy" aria-haspopup="dialog">Privacy</a></li>
+        <li><a href="#terms" data-legal="terms" aria-haspopup="dialog">Terms</a></li>
+        <li><a href="https://unsplash.com" rel="noopener" target="_blank">Photos from Unsplash</a></li>
+      </ul>
+    </footer>
 
     <!-- Privacy and Terms pop-up cards (opened from the header links) -->
     <dialog class="legal" id="legal-privacy" aria-labelledby="privacy-title" aria-describedby="privacy-summary">
@@ -1286,7 +2099,7 @@
         </section>
         <section>
           <h4>Other services</h4>
-          <p>The Poppins font is loaded from <strong>Google Fonts</strong>. Like any website request, Google can see your IP address and browser when the font downloads. The animation library (GSAP) loads from <strong>jsDelivr</strong> in the same way. No finance data is included in either request.</p>
+          <p>The Poppins font is loaded from <strong>Google Fonts</strong>. Like any website request, Google can see your IP address and browser when the font downloads. The animation library (GSAP) loads from <strong>jsDelivr</strong>, and the photos on this page load from <strong>Unsplash</strong>, in the same way. No finance data is included in any of these requests.</p>
         </section>
         <section>
           <h4>You're in control</h4>
@@ -1298,7 +2111,7 @@
         </section>
       </div>
       <footer class="legal-foot">
-        <p>Last updated 3 December 2026</p>
+        <p>Last updated 7 December 2026</p>
         <button type="button" class="btn btn-dark btn-sm" data-close>Got it</button>
       </footer>
     </dialog>
@@ -1499,6 +2312,67 @@
         },
       ];
 
+      // Unsplash photo URL at a given width (images.unsplash.com resizes and picks the format)
+      const photo = (id, width) =>
+        `https://images.unsplash.com/${id}?w=${width}&q=70&auto=format&fit=crop`;
+
+      // Feature columns: a frosted card with a slice of the real app over a blurred photo
+      const featureCards = [
+        {
+          title: "Budgets that keep up",
+          text: "Give each part of your income a job, then watch every envelope fill as you spend.",
+          linkLabel: "Manage budgets",
+          href: "budgets.html",
+          photo: "photo-1690746898758-cd18d1925fef",
+          card: {
+            label: "Left this month",
+            money: 452.2,
+            bars: [["Groceries", 62], ["Dining out", 74], ["Transport", 39]],
+          },
+        },
+        {
+          title: "A calm monthly review",
+          text: "See where your money went, category by category, next to last month.",
+          linkLabel: "Review this month",
+          href: "monthly-review.html",
+          photo: "photo-1653906546335-b91b7ca9dc20",
+          card: { label: "Saved in November", money: 1938.3, note: "Groceries down 6.5% on October" },
+        },
+        {
+          title: "Debts, both ways",
+          text: "Track what you owe and what you're owed, with due dates and payments in one timeline.",
+          linkLabel: "Open debts",
+          href: "debts.html",
+          photo: "photo-1660698592435-01a7d1ec9474",
+          card: { label: "Owed to me", money: 450, progress: 60, note: "60% paid back" },
+        },
+      ];
+
+      // Spotlight card checklist
+      const spotItems = [
+        { icon: "i-check", text: "Budgets on track" },
+        { icon: "i-check", text: "Rent recorded" },
+        { icon: "i-handshake", text: "1 debt due this week" },
+      ];
+
+      // Network map: every page around the data on your device
+      const networkNodes = {
+        dashboard: "Your month at a glance",
+        transactions: "Every amount in and out",
+        budgets: "Envelopes per category",
+        debts: "Who owes who",
+        review: "Compare with last month",
+        settings: "Currency, theme, backups",
+      };
+      const networkFacts = [
+        { icon: "i-eye-off", title: "Private by default", text: "No accounts, ads or tracking. Nothing is sent to a server." },
+        { icon: "i-download", title: "Backups when you want them", text: "Download a copy of your data from Settings and restore it any time." },
+        { icon: "i-moon", title: "Light or dark", text: "Match your device, or pick the look you like best." },
+      ];
+
+      // Currency arc: the five symbols, twice round the ring
+      const arcSymbols = ["RM", "$", "\u20AC", "\u00A3", "Rp"];
+
       // Demo conversion rates from MYR (not live exchange rates)
       const CURRENCIES = {
         MYR: { rate: 1, locale: "en-MY" },
@@ -1675,28 +2549,153 @@
         return tr;
       }
 
-      function renderFeatures() {
-        const items = workflowSteps.map((step) => {
-          const item = el("li", "feature");
-          // Built features open their real page; unbuilt ones say so plainly
-          const link = step.href
-            ? el("a", "feature-link", step.linkLabel)
-            : el("p", "feature-link is-soon", step.linkLabel);
-          if (step.href) link.href = step.href;
+      function moneyNode(amount, sign = "") {
+        const node = el("data");
+        node.dataset.money = String(amount);
+        if (sign) node.dataset.sign = sign;
+        return node;
+      }
 
-          item.append(
-            el("h3", "", step.title),
-            el("p", "", step.text),
-            link,
-          );
+      function renderFeatures() {
+        const items = featureCards.map((feature) => {
+          const item = el("li", "feature");
+          const media = el("div", "glass-media");
+          const img = el("img", "glass-photo");
+          img.src = photo(feature.photo, 800);
+          img.srcset = `${photo(feature.photo, 500)} 500w, ${photo(feature.photo, 800)} 800w`;
+          img.sizes = "(max-width: 640px) 90vw, 30vw";
+          img.alt = "";
+          img.loading = "lazy";
+          img.decoding = "async";
+
+          // A small, decorative slice of the app (the text beside it says the same)
+          const glass = el("div", "glass-card");
+          glass.setAttribute("aria-hidden", "true");
+          const { card } = feature;
+          glass.append(el("span", "glass-label", card.label));
+          const total = el("strong", "glass-total");
+          total.append(moneyNode(card.money));
+          glass.append(total);
+          if (card.bars) {
+            const bars = el("span", "glass-bars");
+            card.bars.forEach(([name, percent]) => {
+              const row = el("span", "glass-bar");
+              const track = el("span", "glass-track");
+              const fill = el("span", "glass-fill");
+              fill.style.setProperty("--fill", String(percent / 100));
+              track.append(fill);
+              row.append(el("span", "", name), el("span", "glass-pct", `${percent}%`), track);
+              bars.append(row);
+            });
+            glass.append(bars);
+          }
+          if (card.progress) {
+            const track = el("span", "glass-track glass-track-lg");
+            const fill = el("span", "glass-fill");
+            fill.style.setProperty("--fill", String(card.progress / 100));
+            track.append(fill);
+            glass.append(track);
+          }
+          if (card.note) glass.append(el("span", "glass-note", card.note));
+          media.append(img, glass);
+
+          const link = el("a", "feature-link", feature.linkLabel);
+          link.href = feature.href;
+          link.append(icon("i-arrow-right"));
+
+          item.append(el("h3", "", feature.title), el("p", "", feature.text), media, link);
           return item;
         });
         featureList.replaceChildren(...items);
       }
 
+      function renderSpotlight() {
+        document.querySelector(".spot-list").replaceChildren(
+          ...spotItems.map((entry) => {
+            const item = el("li");
+            item.append(icon(entry.icon), el("span", "", entry.text));
+            return item;
+          }),
+        );
+      }
+
+      // Nodes sit on an ellipse round the core. Positions are percentages, so CSS places
+      // them; the lines are drawn in real pixels, so they stay crisp at any size.
+      const netMap = document.querySelector(".net-map");
+      const netLines = document.querySelector(".net-lines");
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function nodePosition(index, count) {
+        const tall = netMap.clientHeight > netMap.clientWidth * 0.8; // phones: a taller map
+        const angle = ((-90 + (360 / count) * index + (tall ? 0 : 30)) * Math.PI) / 180;
+        const rx = tall ? 36 : 40;
+        const ry = tall ? 40 : 38;
+        return { x: 50 + rx * Math.cos(angle), y: 50 + ry * Math.sin(angle) };
+      }
+
+      function renderNetwork() {
+        const nodes = appPages.map((page) => {
+          const item = el("li", "net-node");
+          item.append(icon(page.icon), el("strong", "", page.label), el("span", "", networkNodes[page.id] || ""));
+          return item;
+        });
+        document.querySelector(".net-nodes").replaceChildren(...nodes);
+        document.querySelector(".net-facts").replaceChildren(
+          ...networkFacts.map((fact) => {
+            const item = el("li", "net-fact");
+            item.append(icon(fact.icon), el("h3", "", fact.title), el("p", "", fact.text));
+            return item;
+          }),
+        );
+        layoutNetwork();
+        if ("ResizeObserver" in window) new ResizeObserver(layoutNetwork).observe(netMap);
+      }
+
+      function layoutNetwork() {
+        const width = netMap.clientWidth;
+        const height = netMap.clientHeight;
+        if (!width || !height) return;
+        const nodes = [...document.querySelectorAll(".net-node")];
+        netLines.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        const paths = nodes.map((node, index) => {
+          const { x, y } = nodePosition(index, nodes.length);
+          node.style.left = `${x}%`;
+          node.style.top = `${y}%`;
+          // A soft curve from the core out to the node
+          const x1 = width / 2;
+          const y1 = height / 2;
+          const x2 = (x / 100) * width;
+          const y2 = (y / 100) * height;
+          const path = document.createElementNS(SVG_NS, "path");
+          path.setAttribute("d", `M${x1} ${y1} Q ${(x1 + x2) / 2} ${y1} ${x2} ${y2}`);
+          path.setAttribute("pathLength", "1");
+          path.setAttribute("class", "net-line");
+          return path;
+        });
+        // Keep the drawn amount when the map re-lays out mid-animation
+        const drawn = netLines.style.getPropertyValue("--drawn");
+        netLines.replaceChildren(...paths);
+        if (drawn) netLines.style.setProperty("--drawn", drawn);
+      }
+
+      function renderArc() {
+        const ring = document.querySelector(".arc-ring");
+        // Four times round, so about seven coins show along the visible arc
+        const symbols = [...arcSymbols, ...arcSymbols, ...arcSymbols, ...arcSymbols];
+        ring.replaceChildren(
+          ...symbols.map((symbol, index) => {
+            const coin = el("span", "arc-coin");
+            coin.style.setProperty("--angle", `${(360 / symbols.length) * index}deg`);
+            coin.append(el("span", "", symbol));
+            return coin;
+          }),
+        );
+      }
+
       function updateMoney() {
         document.querySelectorAll("[data-money]").forEach((node) => {
-          node.textContent = formatMoney(Number(node.dataset.money));
+          const amount = Number(node.dataset.money);
+          node.value = String(amount);
+          node.textContent = (node.dataset.sign || "") + formatMoney(amount);
         });
       }
 
@@ -1833,6 +2832,9 @@
       renderTabs();
       renderSidebar();
       renderFeatures();
+      renderSpotlight();
+      renderNetwork();
+      renderArc();
       setupCurrency();
       setupMobileMenu();
       updateMoney();
@@ -1840,6 +2842,6 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="finance/motion.js?v=20261204"></script>
+    <script src="finance/motion.js?v=20261207"></script>
   </body>
 </html>
