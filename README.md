@@ -27,6 +27,8 @@ No account, no server, no tracking.
 | **Budgets** | A monthly envelope for each category, showing what's left. Move money between envelopes. |
 | **Debts** | Who owes you and what you owe, grouped by due date. Overdue debts are marked in red. |
 | **Monthly review** | Compare a month with the one before. |
+| **Scan a receipt** | Take a photo (phone camera) or drop one in (desktop). The text is read on your device, you check every field, then it's added as spending. Duplicate receipts are flagged. |
+| **Invoices** | Create invoices with a live preview and three templates, then download a PDF, print or share. Record payments, optionally as income. Overdue invoices are spotted automatically. |
 | **Settings** | Name, currency, theme, animations, backup and restore, delete all data, and the quick tour. |
 
 ## Screenshots

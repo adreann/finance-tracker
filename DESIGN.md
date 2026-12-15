@@ -50,6 +50,11 @@ Poppins, the same face as the landing page. Sizes are set once as tokens: `--fs-
 - **Toast:** a white pill with an ember action button.
 - **`.empty`:** a dashed outline that always links to the next action.
 
+## Receipts and invoices
+- **Scanner (`scan.html`):** one card per step (photo, check, reading, review, saved). Phones get a full camera view with corner guides and a round shutter; desktops get a dashed drop zone with a Choose image button. The review's mint panel shows the total and whether the amounts add up; unsure fields get an amber outline and a note.
+- **Invoice document:** a white A4 page in both themes, sized by `--doc-u` (one hundredth of its width) so the preview, the invoice view, print and the PDF match. Three templates: Classic (filled table header), Modern (colour band across the top), Minimal (rules only). Six accent colours, sans or serif type.
+- **Invoices list:** the page's mint panel is the summary band (outstanding, overdue, received this month, drafts). Status chips: draft and cancelled muted, paid mint, overdue coral.
+
 ## Motion
 GSAP and ScrollTrigger (`finance/motion.js`):
 - The top bar intro.

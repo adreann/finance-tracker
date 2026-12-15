@@ -119,7 +119,7 @@
         gap: calc(var(--u) * 0.8);
       }
       .counts li {
-        flex: 1 1 calc(25% - var(--u) * 0.6);
+        flex: 1 1 calc(33% - var(--u) * 0.6);
         display: flex;
         flex-direction: column;
         gap: calc(var(--u) * 0.2);
@@ -266,7 +266,7 @@
             <div class="setting is-danger">
               <div class="setting-text">
                 <h3>Delete all data</h3>
-                <small>Deletes your transactions, debts and budgets in this browser. Download a backup first.</small>
+                <small>Deletes your transactions, debts, budgets, receipts and invoices in this browser. Download a backup first.</small>
               </div>
               <button type="button" class="btn btn-danger" id="reset">Delete all data</button>
             </div>
@@ -303,7 +303,7 @@
       <button type="button" class="toast-action" id="toast-action" hidden></button>
     </div>
 
-    <script src="finance/app.js?v=20261208"></script>
+    <script src="finance/app.js?v=20261215"></script>
     <script>
       (() => {
         "use strict";
@@ -320,16 +320,12 @@
         // Saved value -> label. Nothing saved means On; "device" follows the device's reduce-motion setting.
         const MOTION_LABELS = { full: "On", device: "Match device", reduce: "Off" };
         const deviceReduces = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const state = { transactions: [], debts: [], budgets: {} };
+        const state = {};
 
         function loadData() {
-          const transactions = FT.loadTransactions();
-          const debts = FT.loadDebts();
-          const budgets = FT.loadBudgets();
-          state.transactions = transactions.list;
-          state.debts = debts.list;
-          state.budgets = budgets.budgets;
-          return transactions.warning || debts.warning || budgets.warning;
+          const { data, warning } = FT.loadAll();
+          Object.assign(state, data);
+          return warning;
         }
         const snapshot = () => JSON.parse(JSON.stringify(state));
         const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -488,6 +484,8 @@
             ["Transactions", state.transactions.length],
             ["Debts", state.debts.length],
             ["Budget months", months],
+            ["Receipts", state.receipts.length],
+            ["Invoices", state.invoices.length],
             ["Last backup", lastText],
           ];
           $("counts").replaceChildren(
@@ -498,12 +496,12 @@
             }),
           );
           $("backup-hint").textContent =
-            `One .json file with ${plural(state.transactions.length, "transaction")}, ${plural(state.debts.length, "debt")} and ${plural(months, "month")} of budgets.`;
+            `One .json file with ${plural(state.transactions.length, "transaction")}, ${plural(state.debts.length, "debt")}, ${plural(months, "month")} of budgets, ${plural(state.receipts.length, "receipt")} and ${plural(state.invoices.length, "invoice")}.`;
         }
 
         $("download").addEventListener("click", () => {
           try {
-            const backup = FT.buildBackup(state.transactions, state.debts, state.budgets);
+            const backup = FT.buildBackup(state);
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const link = el("a");
@@ -574,7 +572,7 @@
           $("restore-error").textContent = "";
           if (!file) return;
           if (file.size > FT.BACKUP_MAX_BYTES) {
-            $("restore-error").textContent = "This file is too large to be a Finance Tracker backup (2 MB max).";
+            $("restore-error").textContent = "This file is too large to be a Finance Tracker backup (5 MB max).";
             return;
           }
           let parsed;
@@ -587,7 +585,7 @@
           const skippedText = parsed.skipped ? ` ${plural(parsed.skipped, "item")} in the file couldn't be read and will be skipped.` : "";
           const ok = await confirmAction(
             "Restore this backup?",
-            `This replaces what's in this browser with ${plural(parsed.transactions.length, "transaction")}, ${plural(parsed.debts.length, "debt")} and ${plural(Object.keys(parsed.budgets).length, "month")} of budgets.${skippedText}`,
+            `This replaces what's in this browser with ${plural(parsed.transactions.length, "transaction")}, ${plural(parsed.debts.length, "debt")}, ${plural(Object.keys(parsed.budgets).length, "month")} of budgets, ${plural(parsed.receipts.length, "receipt")} and ${plural(parsed.invoices.length, "invoice")}.${skippedText}`,
             "Restore backup",
             false,
           );
@@ -603,7 +601,7 @@
         $("reset").addEventListener("click", async () => {
           const ok = await confirmAction(
             "Delete all data?",
-            "Your transactions, debts and budgets in this browser are deleted, so every page starts empty. You can undo this right after, but download a backup first to be safe.",
+            "Your transactions, debts, budgets, receipts, invoices and business details in this browser are deleted, so every page starts empty. You can undo this right after, but download a backup first to be safe.",
             "Delete all data",
             true,
           );

@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="en" data-app>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Scan a receipt and add it to Finance Tracker after you check the details." />
+    <title>Scan a receipt | Finance Tracker</title>
+    <link rel="icon" type="image/png" href="net-worth.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="finance/app.css?v=20261215" />
+    <script src="finance/theme.js?v=20261208"></script>
+    <style>
+      :root {
+        --scan-frame: calc(var(--u) * 0.18); /* camera guide corners */
+        --scan-shot-h: calc(var(--u) * 34); /* receipt photo height in the review */
+        --camera-bg: #000; /* the camera view stays dark in both themes */
+        --camera-ink: #fff;
+        --camera-chip: rgba(0, 0, 0, 0.6);
+      }
+
+      /* Shared components set display, so hidden needs a stronger rule here */
+      .scan [hidden] { display: none; }
+      .step-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.6) calc(var(--u) * 1);
+      }
+      .step-head p { color: var(--muted); }
+      .scan h2 { font-size: var(--fs-h2); }
+
+      /* ---------- Desktop: drop zone ---------- */
+      .dropzone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--u) * 0.9);
+        min-height: calc(var(--u) * 22);
+        padding: calc(var(--u) * 2.5);
+        border: calc(var(--u) * 0.12) dashed var(--line);
+        border-radius: var(--radius-lg);
+        background: var(--tile);
+        text-align: center;
+        transition: border-color 0.18s ease-out, background-color 0.18s ease-out;
+      }
+      .dropzone.is-over {
+        border-color: var(--ember);
+        background: var(--tile-hover);
+      }
+      .dropzone > .icon {
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        color: var(--ember);
+      }
+      .dropzone strong { color: var(--ink); font-size: var(--fs-h2); font-weight: 600; }
+      .dropzone p { color: var(--muted); }
+      .choice-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(var(--u) * 0.6);
+      }
+      .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+      /* ---------- Phone: camera ---------- */
+      .camera {
+        position: relative;
+        display: flex;
+        overflow: hidden;
+        aspect-ratio: 3 / 4;
+        max-height: 70vh;
+        border-radius: var(--radius-lg);
+        background: var(--camera-bg);
+      }
+      .camera video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Corner guides showing where to put the receipt */
+      .camera-guide {
+        position: absolute;
+        inset: 8% 10%;
+        pointer-events: none;
+        background:
+          linear-gradient(var(--camera-ink) 0 0) top left / calc(var(--u) * 3) var(--scan-frame) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) top left / var(--scan-frame) calc(var(--u) * 3) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) top right / calc(var(--u) * 3) var(--scan-frame) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) top right / var(--scan-frame) calc(var(--u) * 3) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) bottom left / calc(var(--u) * 3) var(--scan-frame) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) bottom left / var(--scan-frame) calc(var(--u) * 3) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) bottom right / calc(var(--u) * 3) var(--scan-frame) no-repeat,
+          linear-gradient(var(--camera-ink) 0 0) bottom right / var(--scan-frame) calc(var(--u) * 3) no-repeat;
+      }
+      .camera-tip {
+        position: absolute;
+        top: calc(var(--u) * 1);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.9);
+        border-radius: var(--pill);
+        background: var(--camera-chip);
+        color: var(--camera-ink);
+        font-size: var(--fs-xs);
+        white-space: nowrap;
+      }
+      .camera-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1.5);
+      }
+      .shutter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: calc(var(--u) * 5.2);
+        height: calc(var(--u) * 5.2);
+        padding: calc(var(--u) * 0.35);
+        border: calc(var(--u) * 0.25) solid var(--ink);
+        border-radius: 50%;
+        background: transparent;
+      }
+      .shutter span {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: var(--ink);
+        transition: transform 0.15s var(--ease-out);
+      }
+      .shutter:active span { transform: scale(0.88); }
+      .camera-bar .icon-btn { border: var(--line-w) solid var(--line); }
+      .camera-start {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.8);
+      }
+      .camera-start .btn { width: 100%; }
+
+      /* ---------- Preview ---------- */
+      .preview {
+        display: flex;
+        gap: calc(var(--u) * 1.6);
+        align-items: flex-start;
+      }
+      .shot {
+        flex: 0 0 40%;
+        display: flex;
+        justify-content: center;
+        padding: calc(var(--u) * 0.8);
+        border-radius: var(--radius);
+        background: var(--tile);
+      }
+      .shot img {
+        max-width: 100%;
+        max-height: var(--scan-shot-h);
+        object-fit: contain;
+        border-radius: var(--radius-sm);
+      }
+      .preview-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.9);
+        min-width: 0;
+      }
+      .file-meta { color: var(--muted); overflow-wrap: anywhere; }
+      .checks-list {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.4);
+      }
+      .checks-list li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.5);
+        color: var(--text);
+      }
+      .checks-list .icon { color: var(--gain); }
+      .checks-list .is-warn { color: var(--warn); }
+      .checks-list .is-warn .icon { color: var(--warn); }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.6);
+      }
+
+      /* ---------- Reading (OCR progress) ---------- */
+      .reading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        padding: calc(var(--u) * 3) calc(var(--u) * 2);
+        text-align: center;
+      }
+      .reading strong { color: var(--ink); font-size: var(--fs-h2); font-weight: 600; }
+      .reading p { color: var(--muted); }
+      .progress {
+        width: min(100%, calc(var(--u) * 28));
+        height: calc(var(--u) * 0.55);
+        overflow: hidden;
+        border-radius: var(--pill);
+        background: var(--tile) var(--hatch);
+      }
+      .progress span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        border-radius: var(--pill);
+        background: var(--ember);
+        transform-origin: left;
+        transform: scaleX(var(--done, 0.02));
+        transition: transform 0.3s ease-out;
+      }
+
+      /* ---------- Review ---------- */
+      .review {
+        display: flex;
+        gap: calc(var(--u) * 1.6);
+        align-items: flex-start;
+      }
+      .review .shot {
+        position: sticky;
+        top: calc(var(--u) * 6);
+      }
+      .review-form {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.1);
+        min-width: 0;
+      }
+      .review-form fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.8);
+        padding: 0;
+        border: 0;
+      }
+      .review-form legend {
+        padding-bottom: calc(var(--u) * 0.4);
+        color: var(--ink);
+        font-size: var(--fs-h2);
+        font-weight: 600;
+      }
+      .review-form .field-row { flex-wrap: wrap; }
+      .review-form .field-row > .field { flex: 1 1 calc(var(--u) * 11); }
+      .hint { color: var(--muted); }
+      /* A field OCR couldn't read for sure */
+      .field.is-unsure input,
+      .field.is-unsure select { border-color: var(--warn); background: var(--warn-bg); }
+      .unsure-note { color: var(--warn); font-weight: 500; }
+      .field:not(.is-unsure) .unsure-note { display: none; }
+
+      .items {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+      }
+      .item-row {
+        display: flex;
+        align-items: flex-end;
+        gap: calc(var(--u) * 0.5);
+      }
+      .item-row .field:first-child { flex: 3 1 calc(var(--u) * 12); }
+      .item-row .field { flex: 1 1 calc(var(--u) * 5); }
+      .item-row .line-total {
+        flex: 0 0 calc(var(--u) * 7);
+        align-self: center;
+        padding-top: calc(var(--u) * 1.4);
+        color: var(--ink);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .item-row .icon-btn { align-self: flex-end; border: var(--line-w) solid var(--line); }
+      .items-empty { color: var(--muted); }
+      /* Column labels once, on the first row; later rows keep them for screen readers */
+      .item-row:not(:first-child) label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .item-row:not(:first-child) .line-total { padding-top: 0; }
+
+      /* The page's mint panel: the total and whether it adds up */
+      .sum-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 0.8) calc(var(--u) * 2);
+        padding: calc(var(--u) * 1.2) calc(var(--u) * 1.5);
+        border-radius: var(--radius-lg);
+      }
+      .sum-panel small { display: block; }
+      .sum-panel data { font-size: var(--fs-stat); font-weight: 600; }
+      .sum-checks {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.3);
+        font-weight: 500;
+      }
+      .sum-checks li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.45);
+      }
+      .sum-checks .icon {
+        padding: calc(var(--u) * 0.15);
+        border-radius: 50%;
+        background: var(--on-ember);
+        color: var(--ember);
+      }
+      .sum-checks .is-off .icon { background: var(--ember-wash); color: var(--on-ember); }
+
+      .confirm-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 0.8);
+        padding-top: calc(var(--u) * 1);
+        border-top: var(--line-w) solid var(--line-soft);
+      }
+      .confirm-row p { color: var(--ink); font-weight: 500; }
+
+      /* ---------- Saved ---------- */
+      .saved {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 0.9);
+        padding: calc(var(--u) * 3) calc(var(--u) * 2);
+        text-align: center;
+      }
+      .saved > .icon {
+        width: calc(var(--u) * 3);
+        height: calc(var(--u) * 3);
+        padding: calc(var(--u) * 0.6);
+        border-radius: 50%;
+        background: var(--gain-chip);
+        color: var(--on-gain-chip);
+      }
+      .saved strong { color: var(--ink); font-size: var(--fs-h2); font-weight: 600; }
+      .saved p { color: var(--muted); }
+
+      @media (max-width: 900px) {
+        .preview,
+        .review { flex-direction: column; align-items: stretch; }
+        .shot { flex-basis: auto; }
+        .review .shot { position: static; }
+        :root { --scan-shot-h: calc(var(--u) * 26); }
+      }
+      @media (max-width: 640px) {
+        .item-row { flex-wrap: wrap; padding-bottom: calc(var(--u) * 0.6); border-bottom: var(--line-w) solid var(--line-soft); }
+        .item-row:not(:first-child) label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+        /* app.css stacks .field-row here, so a width basis would become a height */
+        .review-form .field-row > .field { flex: none; }
+        .item-row .line-total { flex: 1 0 auto; padding-top: 0; }
+        .confirm-row .actions { width: 100%; }
+        .confirm-row .btn { flex: 1 1 auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="index.html" aria-label="Finance Tracker home">
+          <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <span class="logo-text">Finance Tracker</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav-list" id="nav-list"></ul>
+        </nav>
+      </aside>
+
+      <main id="main" class="scan" aria-busy="true">
+        <header class="top">
+          <div class="page-title">
+            <h1>Scan a receipt</h1>
+            <small>The photo is read on this device and never uploaded.</small>
+          </div>
+          <a class="btn btn-ghost" href="transactions.html">
+            <svg class="icon" aria-hidden="true"><use href="#i-back" /></svg>Transactions
+          </a>
+        </header>
+
+        <p class="notice" id="notice" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span id="notice-text"></span>
+        </p>
+
+        <input class="file-input" id="file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" />
+        <input class="file-input" id="file-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" />
+
+        <!-- 1. Get a photo: drop zone on desktop, camera on phones -->
+        <section class="card step" id="step-pick" aria-labelledby="pick-title">
+          <div class="step-head">
+            <h2 id="pick-title">Add a receipt photo</h2>
+            <p>JPG, PNG or WEBP, up to 15 MB</p>
+          </div>
+
+          <div class="dropzone" id="dropzone" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>
+            <strong>Drop a receipt photo here</strong>
+            <p>Flat, well lit and with the whole receipt in the photo reads best.</p>
+            <div class="choice-row">
+              <button type="button" class="btn btn-primary" data-pick="file">
+                <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>Choose image
+              </button>
+              <button type="button" class="btn btn-ghost" id="desk-camera" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>Use camera
+              </button>
+            </div>
+          </div>
+
+          <div class="camera-start" id="camera-start" hidden>
+            <button type="button" class="btn btn-primary" id="open-camera">
+              <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>Take a photo
+            </button>
+            <button type="button" class="btn btn-ghost" data-pick="file">
+              <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>Choose from gallery
+            </button>
+          </div>
+
+          <div id="camera-view" hidden>
+            <div class="camera">
+              <video id="video" playsinline muted aria-label="Camera view"></video>
+              <span class="camera-guide" aria-hidden="true"></span>
+              <span class="camera-tip">Fit the whole receipt inside the corners</span>
+            </div>
+            <div class="camera-bar">
+              <button type="button" class="icon-btn" data-pick="file" aria-label="Choose from gallery">
+                <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>
+              </button>
+              <button type="button" class="shutter" id="shutter" aria-label="Take photo"><span></span></button>
+              <button type="button" class="icon-btn" id="close-camera" aria-label="Close camera">
+                <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+              </button>
+            </div>
+          </div>
+          <small class="field-error" id="pick-error" role="alert"></small>
+        </section>
+
+        <!-- 2. Check the photo before reading it -->
+        <section class="card step" id="step-preview" aria-labelledby="preview-title" hidden>
+          <div class="step-head">
+            <h2 id="preview-title" tabindex="-1">Check the photo</h2>
+          </div>
+          <div class="preview">
+            <figure class="shot" id="preview-shot"></figure>
+            <div class="preview-info">
+              <p class="file-meta" id="file-meta"></p>
+              <ul class="checks-list" id="quality" aria-label="Photo checks"></ul>
+              <p class="hint">Make sure the shop name, date and total are in the photo and easy to read.</p>
+              <div class="actions">
+                <button type="button" class="btn btn-primary" id="read">
+                  <svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Read receipt
+                </button>
+                <button type="button" class="btn btn-ghost" id="retake">
+                  <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg><span id="retake-label">Replace photo</span>
+                </button>
+                <button type="button" class="btn btn-danger" id="remove">Remove</button>
+              </div>
+              <small class="field-error" id="read-error" role="alert"></small>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Reading -->
+        <section class="card step" id="step-reading" aria-labelledby="reading-title" hidden>
+          <div class="reading" aria-live="polite">
+            <strong id="reading-title" tabindex="-1">Reading your receipt</strong>
+            <div class="progress" role="progressbar" aria-labelledby="reading-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span></span></div>
+            <p id="reading-status">Getting ready</p>
+            <button type="button" class="btn btn-ghost" id="cancel-read">Cancel</button>
+          </div>
+        </section>
+
+        <!-- 4. Check what was read, then confirm -->
+        <section class="card step" id="step-review" aria-labelledby="review-title" hidden>
+          <div class="step-head">
+            <h2 id="review-title" tabindex="-1">Check the details</h2>
+            <p id="review-summary"></p>
+          </div>
+          <p class="notice" id="review-notice" hidden></p>
+          <div class="review">
+            <figure class="shot" id="review-shot"></figure>
+
+            <form class="review-form" id="review-form" novalidate>
+              <fieldset>
+                <legend>Receipt</legend>
+                <div class="field" data-key="merchant">
+                  <label for="r-merchant">Merchant</label>
+                  <input id="r-merchant" maxlength="60" autocomplete="off" required aria-describedby="r-merchant-note r-merchant-error" />
+                  <small class="unsure-note" id="r-merchant-note">Couldn't read this for sure. Please check it.</small>
+                  <small class="field-error" id="r-merchant-error"></small>
+                </div>
+                <div class="field-row">
+                  <div class="field" data-key="date">
+                    <label for="r-date">Date</label>
+                    <input id="r-date" type="date" required aria-describedby="r-date-note r-date-error" />
+                    <small class="unsure-note" id="r-date-note">Check the day and month.</small>
+                    <small class="field-error" id="r-date-error"></small>
+                  </div>
+                  <div class="field" data-key="time">
+                    <label for="r-time">Time</label>
+                    <input id="r-time" type="time" />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field" data-key="category">
+                    <label for="r-category">Category</label>
+                    <select id="r-category" aria-describedby="r-category-note"></select>
+                    <small class="unsure-note" id="r-category-note">A best guess. Change it if it's wrong.</small>
+                  </div>
+                  <div class="field" data-key="payment">
+                    <label for="r-payment">Payment method</label>
+                    <input id="r-payment" maxlength="30" list="payment-methods" autocomplete="off" />
+                    <datalist id="payment-methods"></datalist>
+                  </div>
+                </div>
+                <div class="field" data-key="number">
+                  <label for="r-number">Receipt or transaction number</label>
+                  <input id="r-number" maxlength="40" autocomplete="off" />
+                </div>
+              </fieldset>
+
+              <fieldset class="field" data-key="items">
+                <legend>Items</legend>
+                <small class="unsure-note" id="r-items-note">No items were found. Add them if you want them saved, or leave this empty.</small>
+                <div class="items" id="items"></div>
+                <p class="items-empty" id="items-empty" hidden>No items. That's fine: only the total is needed.</p>
+                <div class="actions">
+                  <button type="button" class="btn btn-ghost" id="add-item">
+                    <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add item
+                  </button>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Amounts</legend>
+                <div class="field-row">
+                  <div class="field" data-key="subtotal">
+                    <label for="r-subtotal" data-money-label="Subtotal">Subtotal</label>
+                    <input id="r-subtotal" inputmode="decimal" autocomplete="off" aria-describedby="r-subtotal-note r-subtotal-error" />
+                    <small class="unsure-note" id="r-subtotal-note">Not on the receipt, so worked out from the items.</small>
+                    <small class="field-error" id="r-subtotal-error"></small>
+                  </div>
+                  <div class="field" data-key="discount">
+                    <label for="r-discount" data-money-label="Discount">Discount</label>
+                    <input id="r-discount" inputmode="decimal" autocomplete="off" aria-describedby="r-discount-error" />
+                    <small class="field-error" id="r-discount-error"></small>
+                  </div>
+                  <div class="field" data-key="tax">
+                    <label for="r-tax" data-money-label="Tax or SST">Tax or SST</label>
+                    <input id="r-tax" inputmode="decimal" autocomplete="off" aria-describedby="r-tax-error" />
+                    <small class="field-error" id="r-tax-error"></small>
+                  </div>
+                  <div class="field" data-key="total">
+                    <label for="r-total" data-money-label="Total">Total</label>
+                    <input id="r-total" inputmode="decimal" autocomplete="off" required aria-describedby="r-total-note r-total-error" />
+                    <small class="unsure-note" id="r-total-note">No "Total" line was found. This is the largest amount.</small>
+                    <small class="field-error" id="r-total-error"></small>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="sum-panel ember" aria-live="polite">
+                <div>
+                  <small>Will be added as spending</small>
+                  <data class="num" id="sum-total"></data>
+                </div>
+                <ul class="sum-checks" id="sum-checks"></ul>
+              </div>
+
+              <p class="notice" id="duplicate" role="alert" hidden></p>
+              <p class="notice" id="save-error" role="alert" hidden></p>
+
+              <div class="confirm-row">
+                <p>Is everything correct?</p>
+                <div class="actions">
+                  <button type="button" class="btn btn-ghost" id="rescan">Cancel and scan again</button>
+                  <button type="submit" class="btn btn-primary" id="confirm">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="confirm-label">Confirm and add transaction</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 5. Saved -->
+        <section class="card step" id="step-saved" aria-labelledby="saved-title" hidden>
+          <div class="saved">
+            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+            <strong id="saved-title" tabindex="-1">Receipt added</strong>
+            <p id="saved-text"></p>
+            <div class="choice-row">
+              <a class="btn btn-ghost" href="transactions.html" id="saved-link">See it in Transactions</a>
+              <button type="button" class="btn btn-primary" id="scan-another">
+                <svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Scan another
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><span id="toast-text"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+
+    <script src="finance/app.js?v=20261215"></script>
+    <script src="finance/receipt-parse.js?v=20261215"></script>
+    <script>
+      (() => {
+        "use strict";
+        const FT = window.FT;
+        const { $, el, icon, cents } = FT;
+        const { parseReceipt, checkTotals } = window.FTReceipt;
+
+        const TYPES = { "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WEBP" };
+        const MAX_BYTES = 15 * 1024 * 1024;
+        const MIN_SIDE = 300; // px: smaller than this can't hold readable receipt text
+        const OCR_SIDE = 2000; // px: the long side the photo is scaled to before reading
+        const PAYMENT_METHODS = ["Cash", "Visa", "Mastercard", "Debit card", "Credit card", "Touch 'n Go", "GrabPay", "Boost", "DuitNow", "E-wallet"];
+        const phoneLike = window.matchMedia("(pointer: coarse)").matches && window.matchMedia("(max-width: 900px)").matches;
+        const canStream = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext;
+
+        const state = {
+          file: null, // the picked or captured image (Blob)
+          url: "", // its object URL for <img>
+          image: null, // decoded ImageBitmap/HTMLImageElement
+          fromCamera: false,
+          stream: null,
+          worker: null,
+          readId: 0, // bumps on cancel, so a late result is ignored
+          receipts: [],
+          transactions: [],
+        };
+
+        /* ---------- Steps ---------- */
+        const STEPS = ["pick", "preview", "reading", "review", "saved"];
+        function show(step, focusId) {
+          STEPS.forEach((name) => { $(`step-${name}`).hidden = name !== step; });
+          if (step !== "pick") stopCamera();
+          if (focusId) $(focusId).focus({ preventScroll: false });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        /* ---------- Picking a photo ---------- */
+        function openFilePicker(useCamera) {
+          $("pick-error").textContent = "";
+          (useCamera ? $("file-camera") : $("file")).click();
+        }
+
+        document.addEventListener("click", (event) => {
+          if (event.target.closest("[data-pick='file']")) openFilePicker(false);
+        });
+        ["file", "file-camera"].forEach((id) => {
+          $(id).addEventListener("change", () => {
+            const file = $(id).files[0];
+            $(id).value = ""; // picking the same file again still fires change
+            if (file) usePhoto(file, id === "file-camera");
+          });
+        });
+
+        // Drag and drop (desktop). The Choose image button is the keyboard and single-pointer path.
+        const zone = $("dropzone");
+        ["dragenter", "dragover"].forEach((type) => zone.addEventListener(type, (event) => {
+          event.preventDefault();
+          zone.classList.add("is-over");
+        }));
+        ["dragleave", "drop"].forEach((type) => zone.addEventListener(type, (event) => {
+          event.preventDefault();
+          if (type === "dragleave" && zone.contains(event.relatedTarget)) return;
+          zone.classList.remove("is-over");
+        }));
+        zone.addEventListener("drop", (event) => {
+          const files = [...(event.dataTransfer ? event.dataTransfer.files : [])];
+          if (files.length > 1) $("pick-error").textContent = "Only the first photo was used. Scan receipts one at a time.";
+          if (files[0]) usePhoto(files[0], false);
+        });
+        // A file dropped outside the zone would open in the tab and lose this page
+        window.addEventListener("dragover", (event) => event.preventDefault());
+        window.addEventListener("drop", (event) => event.preventDefault());
+
+        /* ---------- Camera (phones, and desktops that have one) ---------- */
+        async function startCamera() {
+          $("pick-error").textContent = "";
+          if (!canStream) return openFilePicker(true);
+          try {
+            state.stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+            });
+          } catch (error) {
+            // Denied or no camera: the system camera through the file input still works on phones
+            if (error && error.name === "NotAllowedError") {
+              $("pick-error").textContent = "Camera access was blocked. Allow it in your browser settings, or choose a photo instead.";
+            } else if (phoneLike) {
+              return openFilePicker(true);
+            } else {
+              $("pick-error").textContent = "No camera was found. Choose a photo instead.";
+            }
+            return;
+          }
+          const video = $("video");
+          video.srcObject = state.stream;
+          $("camera-start").hidden = true;
+          $("dropzone").hidden = true;
+          $("camera-view").hidden = false;
+          try {
+            await video.play();
+          } catch { /* autoplay blocked: the shutter still works once frames arrive */ }
+          $("shutter").focus();
+        }
+
+        function stopCamera() {
+          if (state.stream) state.stream.getTracks().forEach((track) => track.stop());
+          state.stream = null;
+          $("video").srcObject = null;
+          if (!$("camera-view").hidden) {
+            $("camera-view").hidden = true;
+            setPickMode();
+          }
+        }
+
+        $("open-camera").addEventListener("click", startCamera);
+        $("desk-camera").addEventListener("click", startCamera);
+        $("close-camera").addEventListener("click", stopCamera);
+        $("shutter").addEventListener("click", () => {
+          const video = $("video");
+          if (!video.videoWidth) {
+            $("pick-error").textContent = "The camera isn't ready yet. Try again in a moment.";
+            return;
+          }
+          const canvas = el("canvas");
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext("2d").drawImage(video, 0, 0);
+          canvas.toBlob((blob) => {
+            if (blob) usePhoto(new File([blob], `receipt-${Date.now()}.jpg`, { type: "image/jpeg" }), true);
+            else $("pick-error").textContent = "The photo couldn't be taken. Try again.";
+          }, "image/jpeg", 0.92);
+        });
+        window.addEventListener("pagehide", () => {
+          stopCamera();
+          if (state.worker) state.worker.terminate();
+        });
+
+        function setPickMode() {
+          $("dropzone").hidden = phoneLike;
+          $("camera-start").hidden = !phoneLike;
+          $("desk-camera").hidden = !canStream || phoneLike;
+        }
+
+        /* ---------- Checking the photo ---------- */
+        // The first bytes say what a file really is, whatever its name or reported type
+        async function sniffType(file) {
+          const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+          const ascii = (from, to) => String.fromCharCode(...bytes.slice(from, to));
+          if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+          if (bytes[0] === 0x89 && ascii(1, 4) === "PNG") return "image/png";
+          if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+          return "";
+        }
+
+        async function decode(file) {
+          if ("createImageBitmap" in window) return createImageBitmap(file, { imageOrientation: "from-image" });
+          const img = new Image();
+          img.src = URL.createObjectURL(file);
+          await img.decode();
+          return img;
+        }
+
+        // Sharpness (variance of a Laplacian) and brightness on a small grey copy of the photo
+        function measure(image) {
+          const scale = Math.min(1, 480 / Math.max(image.width, image.height));
+          const w = Math.max(1, Math.round(image.width * scale));
+          const h = Math.max(1, Math.round(image.height * scale));
+          const canvas = el("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(image, 0, 0, w, h);
+          const { data } = ctx.getImageData(0, 0, w, h);
+          const grey = new Float32Array(w * h);
+          let total = 0;
+          for (let i = 0; i < w * h; i++) {
+            grey[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+            total += grey[i];
+          }
+          let sum = 0;
+          let sumSq = 0;
+          let n = 0;
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const i = y * w + x;
+              const lap = grey[i - w] + grey[i + w] + grey[i - 1] + grey[i + 1] - 4 * grey[i];
+              sum += lap;
+              sumSq += lap * lap;
+              n++;
+            }
+          }
+          const mean = n ? sum / n : 0;
+          return { sharpness: n ? sumSq / n - mean * mean : 0, brightness: total / (w * h) };
+        }
+
+        async function usePhoto(file, fromCamera) {
+          $("pick-error").textContent = "";
+          const type = await sniffType(file).catch(() => "");
+          if (!TYPES[type]) {
+            $("pick-error").textContent = "That file isn't a JPG, PNG or WEBP photo. Choose a receipt photo in one of those formats.";
+            return;
+          }
+          if (file.size > MAX_BYTES) {
+            $("pick-error").textContent = `That photo is ${(file.size / 1048576).toFixed(1)} MB. Choose one under 15 MB, or take the photo again at a lower size.`;
+            return;
+          }
+          let image;
+          try {
+            image = await decode(file);
+          } catch {
+            $("pick-error").textContent = "That photo couldn't be opened. It may be damaged. Try another one.";
+            return;
+          }
+          if (Math.min(image.width, image.height) < MIN_SIDE) {
+            $("pick-error").textContent = `That photo is only ${image.width} × ${image.height} pixels, too small to read. Use a larger photo.`;
+            return;
+          }
+
+          if (state.url) URL.revokeObjectURL(state.url);
+          state.file = file;
+          state.url = URL.createObjectURL(file);
+          state.image = image;
+          state.fromCamera = fromCamera;
+          [["preview-shot", "The receipt photo you picked"], ["review-shot", "The receipt photo"]].forEach(([id, alt]) => {
+            const img = el("img");
+            img.src = state.url;
+            img.alt = alt;
+            $(id).replaceChildren(img);
+          });
+          const size = file.size < 1048576 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1048576).toFixed(1)} MB`;
+          $("file-meta").textContent = `${file.name || "Camera photo"} · ${TYPES[type]} · ${image.width} × ${image.height} · ${size}`;
+          $("retake-label").textContent = fromCamera ? "Retake" : "Replace photo";
+          $("read-error").textContent = "";
+
+          const { sharpness, brightness } = measure(image);
+          // Thresholds tuned on phone photos of printed receipts; they warn, they never block
+          const checks = [
+            sharpness < 40 ? [false, "Looks blurry. Hold still or move closer, then retake."] : [true, "Sharp enough to read"],
+            brightness < 70 ? [false, "Looks dark. Find more light and retake."] : brightness > 235 ? [false, "Looks washed out. Avoid glare and retake."] : [true, "Lighting looks fine"],
+          ];
+          $("quality").replaceChildren(...checks.map(([ok, text]) => {
+            const li = el("li", ok ? "" : "is-warn");
+            li.append(icon(ok ? "i-check" : "i-alert"), el("span", "", text));
+            return li;
+          }));
+          show("preview", "preview-title");
+        }
+
+        $("retake").addEventListener("click", () => {
+          if (state.fromCamera && phoneLike) {
+            show("pick");
+            startCamera();
+          } else {
+            openFilePicker(false);
+          }
+        });
+        $("remove").addEventListener("click", resetScan);
+
+        function resetScan() {
+          if (state.url) URL.revokeObjectURL(state.url);
+          Object.assign(state, { file: null, url: "", image: null });
+          $("preview-shot").replaceChildren();
+          $("review-shot").replaceChildren();
+          setPickMode();
+          show("pick", "pick-title");
+        }
+
+        /* ---------- Reading the text (OCR, on this device) ---------- */
+        const STATUS_TEXT = {
+          "loading tesseract core": "Loading the text reader",
+          "initializing tesseract": "Starting the text reader",
+          "loading language traineddata": "Loading English text data (first time only)",
+          "initializing api": "Starting the text reader",
+          "recognizing text": "Reading the text",
+        };
+        function setProgress(status, progress) {
+          $("reading-status").textContent = STATUS_TEXT[status] || "Working";
+          const done = status === "recognizing text" ? 0.4 + progress * 0.6 : Math.min(0.4, progress * 0.4);
+          $("progress").style.setProperty("--done", Math.max(0.02, done).toFixed(3));
+          $("progress").setAttribute("aria-valuenow", String(Math.round(done * 100)));
+        }
+
+        // Grey, scaled copy of the photo: faster to read and more accurate than full colour
+        function prepare(image) {
+          const scale = Math.min(OCR_SIDE / Math.max(image.width, image.height), 2);
+          const canvas = el("canvas");
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.filter = "grayscale(1) contrast(1.25)";
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          return canvas;
+        }
+
+        async function getWorker(readId) {
+          if (state.worker) return state.worker;
+          await FT.loadLib("tesseract");
+          const worker = await window.Tesseract.createWorker("eng", 1, {
+            logger: (m) => { if (readId === state.readId) setProgress(m.status, m.progress || 0); },
+          });
+          state.worker = worker;
+          return worker;
+        }
+
+        $("read").addEventListener("click", async () => {
+          if (!state.image) return;
+          const readId = ++state.readId;
+          $("read-error").textContent = "";
+          setProgress("", 0);
+          show("reading", "reading-title");
+          if (!navigator.onLine && !state.worker) {
+            failRead("You're offline. The text reader downloads once on the first scan; connect to the internet and try again.");
+            return;
+          }
+          try {
+            const worker = await getWorker(readId);
+            if (readId !== state.readId) return;
+            const { data } = await worker.recognize(prepare(state.image));
+            if (readId !== state.readId) return;
+            const result = parseReceipt(data.text);
+            if (!result.looksLikeReceipt) {
+              failRead("This doesn't look like a receipt: no prices or total were found. Try a clearer photo, or fill in the details by hand.", true);
+              return;
+            }
+            openReview(result, data.confidence);
+          } catch (error) {
+            if (readId !== state.readId) return;
+            console.error(error);
+            if (state.worker) state.worker.terminate();
+            state.worker = null;
+            failRead(navigator.onLine
+              ? "The receipt couldn't be read. Try again, or fill in the details by hand."
+              : "The connection dropped while the text reader was loading. Reconnect and try again.", true);
+          }
+        });
+
+        // Back to the photo (kept), with the reason and a way to type the details instead
+        function failRead(message, offerManual) {
+          show("preview", "preview-title");
+          $("read-error").textContent = message;
+          $("manual").hidden = !offerManual;
+        }
+        const manual = el("button", "btn btn-ghost", "Fill in by hand");
+        manual.type = "button";
+        manual.id = "manual";
+        manual.hidden = true;
+        $("read").parentElement.append(manual);
+        manual.addEventListener("click", () => openReview({ fields: blankFields(), unsure: ["merchant", "date", "total"] }, null));
+
+        $("cancel-read").addEventListener("click", () => {
+          state.readId++; // the running read's result is now ignored
+          if (state.worker) state.worker.terminate();
+          state.worker = null;
+          show("preview", "preview-title");
+        });
+
+        /* ---------- Review ---------- */
+        const fields = {
+          merchant: $("r-merchant"), date: $("r-date"), time: $("r-time"), number: $("r-number"),
+          category: $("r-category"), payment: $("r-payment"),
+          subtotal: $("r-subtotal"), discount: $("r-discount"), tax: $("r-tax"), total: $("r-total"),
+        };
+        const MONEY_KEYS = ["subtotal", "discount", "tax", "total"];
+        const blankFields = () => ({ merchant: "", date: FT.TODAY, time: "", number: "", category: "Other", payment: "", items: [], subtotal: 0, tax: 0, discount: 0, total: 0 });
+
+        // Amounts on the receipt are in the currency shown in the app; typed text <-> numbers
+        const moneyText = (n) => (n ? cents(n).toFixed(FT.decimals()) : "");
+        const readMoney = (input) => {
+          const text = input.value.trim().replace(/[^\d.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".");
+          if (!text) return 0;
+          const n = Number(text);
+          return Number.isFinite(n) ? n : NaN;
+        };
+
+        function unsureOn(key, on) {
+          const field = document.querySelector(`.field[data-key="${key}"]`);
+          if (field) field.classList.toggle("is-unsure", on);
+        }
+
+        function itemRow(item) {
+          const row = el("div", "item-row");
+          const n = $("items").children.length + 1;
+          const make = (label, value, attrs) => {
+            const field = el("div", "field");
+            const id = `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+            const lab = el("label", "", label);
+            lab.htmlFor = id;
+            const input = el("input");
+            input.id = id;
+            Object.assign(input, { autocomplete: "off", value }, attrs);
+            field.append(lab, input);
+            return field;
+          };
+          const total = el("span", "line-total num");
+          const remove = el("button", "icon-btn");
+          remove.type = "button";
+          remove.setAttribute("aria-label", `Remove item ${n}`);
+          remove.append(icon("i-trash"));
+          remove.addEventListener("click", () => {
+            row.remove();
+            renderItemsState();
+            updateSums();
+          });
+          row.append(
+            make("Item", item.description, { maxLength: 120, className: "item-desc" }),
+            make("Qty", String(item.qty), { inputMode: "decimal", className: "item-qty" }),
+            make(`Price (${FT.currencySymbol()})`, moneyText(item.price), { inputMode: "decimal", className: "item-price" }),
+            total,
+            remove,
+          );
+          return row;
+        }
+
+        function readItems() {
+          return [...$("items").children].map((row) => ({
+            description: row.querySelector(".item-desc").value.trim(),
+            qty: readMoney(row.querySelector(".item-qty")),
+            price: readMoney(row.querySelector(".item-price")),
+            row,
+          }));
+        }
+
+        function renderItemsState() {
+          $("items-empty").hidden = $("items").children.length > 0;
+        }
+
+        function openReview(result, confidence) {
+          const f = result.fields;
+          fields.merchant.value = f.merchant;
+          // A date in the future is a misread; leave it for the person to fix
+          fields.date.value = f.date;
+          fields.time.value = f.time;
+          fields.number.value = f.number;
+          fields.category.value = f.category;
+          fields.payment.value = f.payment;
+          MONEY_KEYS.forEach((key) => { fields[key].value = moneyText(f[key]); });
+          $("items").replaceChildren(...f.items.map(itemRow));
+          renderItemsState();
+
+          document.querySelectorAll(".field.is-unsure").forEach((field) => field.classList.remove("is-unsure"));
+          const unsure = new Set(result.unsure);
+          if (!f.date || f.date > FT.TODAY) unsure.add("date");
+          unsure.forEach((key) => unsureOn(key, true));
+          Object.values(fields).forEach((input) => setError(input, ""));
+          $("save-error").hidden = true;
+
+          const lowConfidence = confidence !== null && confidence < 55;
+          $("review-notice").hidden = !lowConfidence;
+          $("review-notice").textContent = lowConfidence
+            ? "The photo was hard to read, so some details may be wrong. Check every field against the receipt."
+            : "";
+          $("review-summary").textContent = confidence === null
+            ? "Type the details from your receipt."
+            : unsure.size
+              ? `${unsure.size} ${unsure.size === 1 ? "detail needs" : "details need"} a check, marked in orange.`
+              : "Everything was read. Compare it with the receipt before you add it.";
+          $("review-shot").hidden = !state.url;
+          updateSums();
+          show("review", "review-title");
+        }
+
+        // Editing a field means the person has checked it
+        $("review-form").addEventListener("input", (event) => {
+          const field = event.target.closest(".field[data-key]");
+          if (field) field.classList.remove("is-unsure");
+          if (event.target.closest(".item-row")) unsureOn("items", false);
+          updateSums();
+        });
+
+        $("add-item").addEventListener("click", () => {
+          if ($("items").children.length >= 200) return;
+          const row = itemRow({ description: "", qty: 1, price: 0 });
+          $("items").append(row);
+          renderItemsState();
+          unsureOn("items", false);
+          row.querySelector("input").focus();
+          updateSums();
+        });
+
+        function currentAmounts() {
+          const items = readItems().filter((i) => i.description && i.qty > 0 && i.price >= 0);
+          return {
+            items,
+            subtotal: readMoney(fields.subtotal) || 0,
+            discount: Math.abs(readMoney(fields.discount) || 0),
+            tax: readMoney(fields.tax) || 0,
+            total: readMoney(fields.total) || 0,
+          };
+        }
+
+        function updateSums() {
+          readItems().forEach((item) => {
+            const value = item.qty > 0 && item.price >= 0 ? cents(item.qty * item.price) : 0;
+            item.row.querySelector(".line-total").textContent = FT.money(FT.toMyr(value));
+          });
+          const amounts = currentAmounts();
+          const check = checkTotals(amounts);
+          $("sum-total").textContent = FT.money(FT.toMyr(amounts.total));
+          const rows = [];
+          if (amounts.items.length) {
+            rows.push([check.itemsMatch, check.itemsMatch
+              ? "Items add up to the subtotal"
+              : `Items add up to ${FT.money(FT.toMyr(check.itemsSum))}, not the subtotal`]);
+          }
+          rows.push([check.totalMatches, check.totalMatches
+            ? "Subtotal, discount and tax match the total"
+            : `Subtotal − discount + tax is ${FT.money(FT.toMyr(check.expected))}`]);
+          $("sum-checks").replaceChildren(...rows.map(([ok, text]) => {
+            const li = el("li", ok ? "" : "is-off");
+            li.append(icon(ok ? "i-check" : "i-alert"), el("span", "", text));
+            return li;
+          }));
+          renderDuplicate();
+        }
+
+        function setError(input, message) {
+          const error = $(`${input.id}-error`);
+          if (error) error.textContent = message;
+          input.setAttribute("aria-invalid", message ? "true" : "false");
+        }
+
+        /* ---------- Duplicates ---------- */
+        function findDuplicate() {
+          const merchant = fields.merchant.value.trim().toLowerCase();
+          const number = fields.number.value.trim().toLowerCase();
+          const total = readMoney(fields.total);
+          const date = fields.date.value;
+          const kept = new Set(state.transactions.map((t) => t.id));
+          return state.receipts.find((r) => {
+            if (!kept.has(r.txId)) return false; // its transaction was deleted, so it no longer counts
+            const sameShop = r.merchant.trim().toLowerCase() === merchant;
+            if (number && r.number && r.number.toLowerCase() === number && sameShop) return true;
+            return sameShop && r.date === date && Math.abs(r.total - total) < 0.01 && r.currency === FT.settings.currency;
+          });
+        }
+
+        function renderDuplicate() {
+          const dup = findDuplicate();
+          $("duplicate").hidden = !dup;
+          // A likely duplicate is still allowed, but the button says what it does
+          $("confirm-label").textContent = dup ? "Add anyway" : "Confirm and add transaction";
+          if (dup) {
+            $("duplicate").textContent = `This looks like a receipt you already added: ${dup.merchant}, ${FT.dayMonth(dup.date)}, ${FT.money(FT.toMyr(dup.total))}. Press "Add anyway" only if it's a different purchase.`;
+          }
+        }
+
+        /* ---------- Saving ---------- */
+        function validate() {
+          const errors = {};
+          const merchant = fields.merchant.value.trim();
+          if (!merchant) errors.merchant = "Enter the shop or business name.";
+          const date = fields.date.value;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = "Enter the receipt date.";
+          else if (date > FT.TODAY) errors.date = "The date can't be in the future. Check the day and month.";
+          else if (date < FT.TRACK_START) errors.date = "Enter a date from 2000 onwards.";
+          const limit = FT.amountLimit(1e7); // same cap as a typed transaction
+          MONEY_KEYS.forEach((key) => {
+            const value = readMoney(fields[key]);
+            if (Number.isNaN(value) || value < 0) errors[key] = "Enter an amount like 12.50.";
+            else if (value > limit) errors[key] = "That amount is too large.";
+          });
+          if (!errors.total && !(readMoney(fields.total) > 0)) errors.total = "Enter the total you paid.";
+          const badItem = readItems().find((i) => i.description && (!(i.qty > 0) || Number.isNaN(i.price) || i.price < 0));
+          return { errors, badItem, merchant, date };
+        }
+
+        $("review-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const { errors, badItem, merchant, date } = validate();
+          ["merchant", "date", ...MONEY_KEYS].forEach((key) => setError(fields[key], errors[key] || ""));
+          const firstKey = ["merchant", "date", ...MONEY_KEYS].find((key) => errors[key]);
+          $("save-error").hidden = true;
+          if (firstKey) {
+            fields[firstKey].focus();
+            return;
+          }
+          if (badItem) {
+            $("save-error").textContent = "One item has a missing quantity or price. Fix it or remove the item.";
+            $("save-error").hidden = false;
+            badItem.row.querySelector(".item-qty").focus();
+            return;
+          }
+
+          const amounts = currentAmounts();
+          const txId = FT.newId();
+          const receiptId = FT.newId();
+          const tx = {
+            id: txId,
+            date,
+            description: merchant,
+            type: "spent",
+            amount: Math.max(FT.toMyr(amounts.total), 0.01),
+            category: fields.category.value,
+            receiptId,
+          };
+          const receipt = {
+            id: receiptId,
+            txId,
+            merchant,
+            date,
+            time: fields.time.value || "",
+            number: fields.number.value.trim(),
+            payment: fields.payment.value.trim(),
+            category: fields.category.value,
+            items: amounts.items.map((i) => ({ description: i.description, qty: i.qty, price: cents(i.price) })),
+            subtotal: cents(amounts.subtotal),
+            tax: cents(amounts.tax),
+            discount: cents(amounts.discount),
+            total: cents(amounts.total),
+            currency: FT.settings.currency,
+          };
+          if (!FT.isValidTransaction(tx) || !FT.isValidReceipt(receipt)) {
+            $("save-error").textContent = "This receipt couldn't be saved. Check the date and amounts.";
+            $("save-error").hidden = false;
+            return;
+          }
+
+          // Save the transaction, then its receipt; undo the first if the second fails
+          const transactions = [...state.transactions, tx];
+          const receipts = [...state.receipts, receipt];
+          if (!FT.saveTransactions(transactions)) {
+            $("save-error").textContent = "This browser blocked saving, so nothing was added. Check that storage isn't full or disabled.";
+            $("save-error").hidden = false;
+            return;
+          }
+          if (!FT.saveReceipts(receipts)) {
+            FT.saveTransactions(state.transactions);
+            $("save-error").textContent = "This browser blocked saving, so nothing was added. Check that storage isn't full or disabled.";
+            $("save-error").hidden = false;
+            return;
+          }
+          state.transactions = transactions;
+          state.receipts = receipts;
+          $("saved-text").textContent = `${FT.money(tx.amount)} at ${merchant} on ${FT.dayMonth(date)}, under ${tx.category}.`;
+          show("saved", "saved-title");
+          FT.showToast("Receipt added");
+        });
+
+        $("rescan").addEventListener("click", resetScan);
+        $("scan-another").addEventListener("click", resetScan);
+
+        /* ---------- Start ---------- */
+        function init() {
+          FT.injectSprite();
+          FT.renderSidebar("transactions");
+          FT.initToast();
+          $("r-category").replaceChildren(...FT.SPEND_CATEGORIES.map((c) => {
+            const option = el("option", "", c);
+            option.value = c;
+            return option;
+          }));
+          $("payment-methods").replaceChildren(...PAYMENT_METHODS.map((m) => {
+            const option = el("option");
+            option.value = m;
+            return option;
+          }));
+          document.querySelectorAll("[data-money-label]").forEach((label) => {
+            label.textContent = `${label.dataset.moneyLabel} (${FT.currencySymbol()})`;
+          });
+          fields.date.max = FT.TODAY;
+          fields.date.min = FT.TRACK_START;
+
+          const loaded = FT.loadTransactions();
+          const receipts = FT.loadReceipts();
+          state.transactions = loaded.list;
+          state.receipts = receipts.list;
+          const warning = loaded.warning || receipts.warning;
+          if (warning) FT.showNotice(warning);
+
+          setPickMode();
+          $("main").setAttribute("aria-busy", "false");
+        }
+
+        try {
+          init();
+        } catch (error) {
+          console.error(error);
+          FT.showNotice("The scanner couldn't load. Reload the page to try again.");
+          $("main").setAttribute("aria-busy", "false");
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="finance/motion.js?v=20261208"></script>
+  </body>
+</html>

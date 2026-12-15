@@ -191,6 +191,9 @@
             <label class="sr-only" for="currency">Currency</label>
             <select id="currency"></select>
           </div>
+          <a class="btn btn-ghost" href="scan.html">
+            <svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Scan receipt
+          </a>
           <button type="button" class="btn btn-primary" id="open-add">
             <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add transaction
           </button>
@@ -282,7 +285,7 @@
       <button type="button" class="toast-action" id="toast-action" hidden></button>
     </div>
 
-    <script src="finance/app.js?v=20261208"></script>
+    <script src="finance/app.js?v=20261215"></script>
     <script>
       (() => {
         "use strict";
@@ -641,6 +644,11 @@
           const debt = state.debts.find((d) => d.id === debtId);
           const direction = record.type === "debtPaid" ? "iOwe" : record.type === "collected" ? "owedToMe" : null;
           if (debt && debt.direction === direction) record.debtId = debt.id;
+          // Keep the link to a scanned receipt or an invoice payment while the type stays the same
+          if (existing && existing.type === record.type) {
+            if (existing.receiptId) record.receiptId = existing.receiptId;
+            if (existing.invoiceId) record.invoiceId = existing.invoiceId;
+          }
           if (!FT.isValidTransaction(record)) {
             $("form-error").textContent = "This transaction couldn't be saved. Check the amount and date.";
             $("form-error").hidden = false;

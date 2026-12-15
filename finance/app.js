@@ -55,6 +55,7 @@ window.FT = (() => {
     { id: "transactions", label: "Transactions", icon: "i-swap", href: "transactions.html" },
     { id: "budgets", label: "Budgets", icon: "i-pie", href: "budgets.html" },
     { id: "debts", label: "Debts", icon: "i-handshake", href: "debts.html" },
+    { id: "invoices", label: "Invoices", icon: "i-invoice", href: "invoices.html" },
     { id: "review", label: "Monthly review", icon: "i-calendar", href: "monthly-review.html" },
     { id: "settings", label: "Settings", icon: "i-settings", href: "settings.html" },
   ];
@@ -81,6 +82,18 @@ window.FT = (() => {
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5.5 3.5h13v17l-2.2-1.4-2.1 1.4-2.2-1.4-2.1 1.4-2.2-1.4-2.2 1.4Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></symbol>
+    <symbol id="i-invoice" viewBox="0 0 24 24"><path d="M14 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9Z"/><path d="M14 3.5V9h5.5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2.2h5.6l1.5 2.2h2.2a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m20.5 16-4.8-4.8L6 19.5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8.5V3.5h10v5"/><rect x="3.5" y="8.5" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7Z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.7 6.6-3.9M8.7 13.3l6.6 3.9"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5 7.5 20h9l1-13.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
   </svg>`;
 
   function injectSprite() {
@@ -297,7 +310,10 @@ window.FT = (() => {
       typeof t.description === "string" && t.description.trim().length > 0 && t.description.length <= 60 &&
       (fixed ? t.category === fixed : SPEND_CATEGORIES.includes(t.category)) &&
       typeof t.amount === "number" && Number.isFinite(t.amount) && t.amount > 0 && t.amount <= 1e7 &&
-      (t.debtId === undefined || ((t.type === "debtPaid" || t.type === "collected") && typeof t.debtId === "string" && ID_PATTERN.test(t.debtId)))
+      (t.debtId === undefined || ((t.type === "debtPaid" || t.type === "collected") && typeof t.debtId === "string" && ID_PATTERN.test(t.debtId))) &&
+      // A scanned receipt's spending, or an invoice payment received as income
+      (t.receiptId === undefined || (t.type === "spent" && typeof t.receiptId === "string" && ID_PATTERN.test(t.receiptId))) &&
+      (t.invoiceId === undefined || (t.type === "income" && typeof t.invoiceId === "string" && ID_PATTERN.test(t.invoiceId)))
     );
   }
 
@@ -305,6 +321,8 @@ window.FT = (() => {
   const clean = (t) => {
     const record = { id: t.id, date: t.date, description: t.description, type: t.type, amount: t.amount, category: t.category };
     if (t.debtId) record.debtId = t.debtId;
+    if (t.receiptId) record.receiptId = t.receiptId;
+    if (t.invoiceId) record.invoiceId = t.invoiceId;
     return record;
   };
 
@@ -433,6 +451,141 @@ window.FT = (() => {
     }
   }
 
+  /* ---------- Receipts and invoices storage ----------
+     Receipts keep the details read from a scanned receipt (not the photo); each one
+     points at the "spent" transaction it created. Invoices keep their amounts in the
+     invoice's own currency; only payments recorded as income become transactions. */
+  const RECEIPTS_KEY = "ft-receipts-v1";
+  const INVOICES_KEY = "ft-invoices-v1";
+  const BUSINESS_KEY = "ft-business-v1";
+  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const isText = (s, max, required) => typeof s === "string" && s.length <= max && (!required || s.trim().length > 0);
+  const isDate = (s) => typeof s === "string" && ISO_DATE.test(s) && s >= TRACK_START && s <= "2099-12-31";
+  const isItem = (i) =>
+    i !== null && typeof i === "object" && isText(i.description, 120, true) &&
+    isMoney(i.qty, 1e5) && i.qty > 0 && isMoney(i.price, 1e8);
+  const cleanItem = (i) => ({ description: i.description, qty: i.qty, price: i.price });
+
+  function isValidReceipt(r) {
+    return (
+      r !== null && typeof r === "object" &&
+      typeof r.id === "string" && ID_PATTERN.test(r.id) &&
+      typeof r.txId === "string" && ID_PATTERN.test(r.txId) &&
+      isText(r.merchant, 60, true) && isDate(r.date) &&
+      isText(r.time, 5) && (r.time === "" || /^\d{2}:\d{2}$/.test(r.time)) &&
+      isText(r.number, 40) && isText(r.payment, 30) && SPEND_CATEGORIES.includes(r.category) &&
+      Array.isArray(r.items) && r.items.length <= 200 && r.items.every(isItem) &&
+      [r.subtotal, r.tax, r.discount].every((n) => isMoney(n, 1e8)) && isMoney(r.total, 1e8) && r.total > 0 &&
+      Object.hasOwn(CURRENCIES, r.currency)
+    );
+  }
+  const cleanReceipt = (r) => ({
+    id: r.id, txId: r.txId, merchant: r.merchant, date: r.date, time: r.time, number: r.number, payment: r.payment,
+    category: r.category, items: r.items.map(cleanItem), subtotal: r.subtotal, tax: r.tax, discount: r.discount,
+    total: r.total, currency: r.currency,
+  });
+
+  const INVOICE_STATES = ["draft", "sent", "cancelled"]; // paid, partly paid and overdue come from the payments and due date
+  const INVOICE_TEMPLATES = ["classic", "modern", "minimal"];
+  const INVOICE_FONTS = ["sans", "serif"];
+  const isHex = (s) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
+  const isParty = (p) =>
+    p !== null && typeof p === "object" &&
+    ["name", "company", "address", "email", "phone", "reg"].every((k) => p[k] === undefined || isText(p[k], k === "address" ? 300 : 120));
+  const cleanParty = (p) => Object.fromEntries(["name", "company", "address", "email", "phone", "reg"].map((k) => [k, p[k] || ""]));
+  const isPayment = (p) =>
+    p !== null && typeof p === "object" && typeof p.id === "string" && ID_PATTERN.test(p.id) && isDate(p.date) &&
+    isMoney(p.amount, 1e8) && p.amount > 0 && (p.txId === undefined || (typeof p.txId === "string" && ID_PATTERN.test(p.txId)));
+
+  function isValidInvoice(v) {
+    return (
+      v !== null && typeof v === "object" &&
+      typeof v.id === "string" && ID_PATTERN.test(v.id) &&
+      isText(v.number, 30, true) && INVOICE_STATES.includes(v.status) &&
+      isDate(v.issueDate) && isDate(v.dueDate) && v.dueDate >= v.issueDate &&
+      Object.hasOwn(CURRENCIES, v.currency) && isText(v.terms, 60) &&
+      INVOICE_TEMPLATES.includes(v.template) && INVOICE_FONTS.includes(v.font) && isHex(v.color) &&
+      isParty(v.sender) && isParty(v.client) && isText(v.client.name, 120, true) &&
+      Array.isArray(v.items) && v.items.length > 0 && v.items.length <= 100 && v.items.every(isItem) &&
+      ["percent", "amount"].includes(v.discountType) && isMoney(v.discount, 1e8) && isMoney(v.taxRate, 100) &&
+      [v.notes, v.paymentInfo, v.termsText].every((s) => isText(s, 1000)) &&
+      Array.isArray(v.payments) && v.payments.length <= 200 && v.payments.every(isPayment)
+    );
+  }
+  const cleanInvoice = (v) => ({
+    id: v.id, number: v.number, status: v.status, issueDate: v.issueDate, dueDate: v.dueDate, currency: v.currency,
+    terms: v.terms, template: v.template, font: v.font, color: v.color,
+    sender: cleanParty(v.sender), client: cleanParty(v.client), items: v.items.map(cleanItem),
+    discountType: v.discountType, discount: v.discount, taxRate: v.taxRate,
+    notes: v.notes, paymentInfo: v.paymentInfo, termsText: v.termsText,
+    payments: v.payments.map((p) => (p.txId ? { id: p.id, date: p.date, amount: p.amount, txId: p.txId } : { id: p.id, date: p.date, amount: p.amount })),
+  });
+
+  // Totals in the invoice's currency, rounded to cents at each step like a printed invoice
+  const cents = (n) => Math.round(n * 100) / 100;
+  function invoiceTotals(v) {
+    const subtotal = cents(sum(v.items, (i) => cents(i.qty * i.price)));
+    const discount = cents(Math.min(subtotal, v.discountType === "percent" ? (subtotal * Math.min(v.discount, 100)) / 100 : v.discount));
+    const tax = cents(((subtotal - discount) * v.taxRate) / 100);
+    const total = cents(subtotal - discount + tax);
+    const paid = cents(sum(v.payments, (p) => p.amount));
+    return { subtotal, discount, tax, total, paid, balance: cents(Math.max(total - paid, 0)) };
+  }
+
+  /** "draft", "sent", "partial", "paid", "overdue" or "cancelled". */
+  function invoiceStatus(v) {
+    if (v.status === "draft" || v.status === "cancelled") return v.status;
+    const { total, paid, balance } = invoiceTotals(v);
+    if (total > 0 && balance <= 0) return "paid";
+    if (v.dueDate < TODAY) return "overdue";
+    return paid > 0 ? "partial" : "sent";
+  }
+
+  // Generic load/save for the lists above (same rules as transactions and debts)
+  function loadRecords(key, isValid, cleanRecord, noun) {
+    try {
+      const stored = readList(key);
+      if (!stored) return { list: [], warning: "" };
+      const valid = stored.filter(isValid).map(cleanRecord);
+      return { list: valid, warning: valid.length === stored.length ? "" : `Some saved ${noun} couldn't be read and were skipped.` };
+    } catch (error) {
+      if (error && error.name === "SecurityError") return { list: [], warning: "" };
+      return { list: [], warning: `Your saved ${noun} couldn't be read.` };
+    }
+  }
+  function saveRecords(key, list, cleanRecord) {
+    try {
+      localStorage.setItem(key, JSON.stringify(list.map(cleanRecord)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const loadReceipts = () => loadRecords(RECEIPTS_KEY, isValidReceipt, cleanReceipt, "receipts");
+  const saveReceipts = (list) => saveRecords(RECEIPTS_KEY, list, cleanReceipt);
+  const loadInvoices = () => loadRecords(INVOICES_KEY, isValidInvoice, cleanInvoice, "invoices");
+  const saveInvoices = (list) => saveRecords(INVOICES_KEY, list, cleanInvoice);
+
+  // The sender details and logo reused on every new invoice. The logo is a small
+  // data: URL made by the invoices page from a resized image.
+  const isLogo = (s) => s === "" || (typeof s === "string" && s.length <= 200000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s));
+  function loadBusiness() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BUSINESS_KEY) || "null");
+      if (raw && isParty(raw) && isLogo(raw.logo || "")) return { ...cleanParty(raw), logo: raw.logo || "" };
+    } catch { /* unreadable: start blank */ }
+    return { ...cleanParty({}), logo: "" };
+  }
+  function saveBusiness(business) {
+    try {
+      if (!isParty(business) || !isLogo(business.logo)) return false;
+      localStorage.setItem(BUSINESS_KEY, JSON.stringify({ ...cleanParty(business), logo: business.logo }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Paid, left and what's due next for one debt, from its linked transactions. */
   function debtStatus(debt, transactions) {
     const payments = transactions.filter((t) => t.debtId === debt.id);
@@ -525,9 +678,9 @@ window.FT = (() => {
   /* ---------- Backup ---------- */
   const BACKUP_APP = "finance-tracker";
   const BACKUP_VERSION = 1;
-  const BACKUP_MAX_BYTES = 2 * 1024 * 1024;
+  const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // room for invoices and a logo
 
-  function buildBackup(transactions, debts, budgets) {
+  function buildBackup({ transactions, debts, budgets, receipts, invoices, business }) {
     return {
       app: BACKUP_APP,
       version: BACKUP_VERSION,
@@ -535,6 +688,9 @@ window.FT = (() => {
       transactions: transactions.map(clean),
       debts: debts.map(cleanDebt),
       budgets: cleanBudgets(budgets).result,
+      receipts: receipts.map(cleanReceipt),
+      invoices: invoices.map(cleanInvoice),
+      business: { ...cleanParty(business), logo: business.logo },
       currency: settings.currency,
     };
   }
@@ -561,20 +717,44 @@ window.FT = (() => {
     } catch {
       budgetSkipped = data.budgets !== undefined;
     }
-    const skipped = data.transactions.length - transactions.length + data.debts.length - debts.length + (budgetSkipped ? 1 : 0);
+    // Receipts, invoices and the business profile arrived later: older backups have none
+    const optional = (list, isValid) => (Array.isArray(list) ? list.slice(0, 50000) : []).filter(isValid);
+    const receipts = optional(data.receipts, isValidReceipt).map(cleanReceipt);
+    const invoices = optional(data.invoices, isValidInvoice).map(cleanInvoice);
+    const rawBusiness = data.business;
+    const business = rawBusiness && isParty(rawBusiness) && isLogo(rawBusiness.logo || "")
+      ? { ...cleanParty(rawBusiness), logo: rawBusiness.logo || "" }
+      : { ...cleanParty({}), logo: "" };
+    const skipped = data.transactions.length - transactions.length + data.debts.length - debts.length + (budgetSkipped ? 1 : 0) +
+      (Array.isArray(data.receipts) ? data.receipts.length - receipts.length : 0) +
+      (Array.isArray(data.invoices) ? data.invoices.length - invoices.length : 0);
     const currency = Object.hasOwn(CURRENCIES, data.currency || "") ? data.currency : "";
-    return { transactions, debts, budgets, currency, skipped };
+    return { transactions, debts, budgets, receipts, invoices, business, currency, skipped };
   }
 
-  /** Saves all three lists at once. Returns false if the browser blocked saving. */
-  function saveAll({ transactions, debts, budgets }) {
-    return saveTransactions(transactions) && saveDebts(debts) && saveBudgets(budgets);
+  /** Saves everything at once. Returns false if the browser blocked saving. */
+  function saveAll({ transactions, debts, budgets, receipts, invoices, business }) {
+    return saveTransactions(transactions) && saveDebts(debts) && saveBudgets(budgets) &&
+      saveReceipts(receipts) && saveInvoices(invoices) && saveBusiness(business);
+  }
+
+  /** Everything this browser stores, for Settings (backup, restore, reset). */
+  function loadAll() {
+    const parts = [loadTransactions(), loadDebts(), loadBudgets(), loadReceipts(), loadInvoices()];
+    const [transactions, debts, budgets, receipts, invoices] = parts;
+    return {
+      data: {
+        transactions: transactions.list, debts: debts.list, budgets: budgets.budgets,
+        receipts: receipts.list, invoices: invoices.list, business: loadBusiness(),
+      },
+      warning: parts.map((part) => part.warning).find(Boolean) || "",
+    };
   }
 
   /** Forgets saved data so every page starts empty again. */
   function resetData() {
     try {
-      [STORAGE_KEY, DEBTS_KEY, BUDGETS_KEY, LEGACY_KEY].forEach((key) => localStorage.removeItem(key));
+      [STORAGE_KEY, DEBTS_KEY, BUDGETS_KEY, LEGACY_KEY, RECEIPTS_KEY, INVOICES_KEY, BUSINESS_KEY].forEach((key) => localStorage.removeItem(key));
       return true;
     } catch {
       return false;
@@ -788,6 +968,34 @@ window.FT = (() => {
     });
   }
 
+  // Big libraries (OCR, PDF) load only when first needed, pinned with an integrity hash
+  const LIBS = {
+    tesseract: { src: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js", integrity: "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" },
+    jspdf: { src: "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js", integrity: "sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/" },
+    html2canvas: { src: "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js", integrity: "sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" },
+  };
+  const loading = {};
+  /** Resolves once the named library's script has run; rejects (and can be retried) if it fails to load. */
+  function loadLib(name) {
+    if (!loading[name]) {
+      loading[name] = new Promise((resolve, reject) => {
+        const script = el("script");
+        script.src = LIBS[name].src;
+        script.integrity = LIBS[name].integrity;
+        script.crossOrigin = "anonymous";
+        script.referrerPolicy = "no-referrer";
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          delete loading[name];
+          reject(new Error(`${name} failed to load`));
+        };
+        document.head.append(script);
+      });
+    }
+    return loading[name];
+  }
+
   function showNotice(message) {
     $("notice-text").textContent = message;
     $("notice").hidden = false;
@@ -828,6 +1036,9 @@ window.FT = (() => {
     settings, rate, decimals, amountLimit, toShownText, toMyr, money, moneyShort, signedMoney, compact, currencySymbol, presetAmounts, amountPresets,
     isValidTransaction, loadTransactions, saveTransactions, newId, flowTotals,
     isValidDebt, loadDebts, saveDebts, debtStatus, renderDebtSummary, loadBudgets, saveBudgets,
+    isValidReceipt, loadReceipts, saveReceipts,
+    INVOICE_TEMPLATES, INVOICE_FONTS, isValidInvoice, loadInvoices, saveInvoices, invoiceTotals, invoiceStatus, cents,
+    loadBusiness, saveBusiness, loadAll, loadLib,
     injectSprite, renderSidebar, startTour, initCurrencySelect, showNotice, showToast, initToast,
     BACKUP_MAX_BYTES, getPref, setPref, isValidName, initials, buildBackup, parseBackup, saveAll, resetData,
   };
